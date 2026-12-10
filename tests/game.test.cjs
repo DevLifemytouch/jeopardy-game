@@ -22,6 +22,31 @@ test('awards the selected question value and marks its tile as completed', () =>
   assert.equal(game.currentQuestion, null);
 });
 
+test('automatically rotates turns after completed questions, including after a buzzer win', () => {
+  const game = new JeopardyGameForTests();
+  game.addPlayer('Team 3', 'player-3');
+
+  game.selectQuestion('general-100');
+  game.revealAnswer();
+  assert.equal(game.markCorrect(), 100);
+  assert.equal(game.activePlayerId, 'player-2');
+
+  game.selectQuestion('general-200');
+  assert.equal(game.cancelQuestion(), true);
+  assert.equal(game.activePlayerId, 'player-2');
+
+  game.selectQuestion('general-200');
+  game.markIncorrect();
+  assert.equal(game.buzzIn('player-3'), true);
+  game.revealAnswer();
+  assert.equal(game.markCorrect(), 200);
+  assert.equal(game.activePlayerId, 'player-1');
+
+  game.selectQuestion('general-300');
+  assert.equal(game.finishWithoutScore(), true);
+  assert.equal(game.activePlayerId, 'player-2');
+});
+
 test('subtracts half the points for a wrong answer and lets another team buzz in', () => {
   const game = new JeopardyGameForTests();
   game.selectQuestion('general-300');

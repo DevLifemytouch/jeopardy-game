@@ -20,6 +20,8 @@ let guestStatus = 'Bitte gib deinen Namen ein.';
 let guestError = '';
 let sharedGameState = null;
 let guestBuzzPending = false;
+let lastHostQuestionId = null;
+let lastGuestQuestionId = null;
 if (!app)
     throw new Error('Die App-Oberfläche konnte nicht geladen werden.');
 function escapeHtml(value) {
@@ -187,12 +189,12 @@ function renderScoreboard() {
         const isActive = player.id === game.activePlayerId;
         const isCurrent = Boolean(game.currentQuestion && isActive);
         return `
-      <button class="player-card ${isActive ? 'is-active' : ''} ${isCurrent ? 'is-current' : ''}" data-action="select-player" data-player-id="${escapeHtml(player.id)}" ${game.currentQuestion ? 'disabled' : ''} aria-pressed="${isActive}">
+      <article class="player-card ${isActive ? 'is-active' : ''} ${isCurrent ? 'is-current' : ''}" ${isActive ? 'aria-current="true"' : ''}>
         <span class="player-marker marker-${index % 4}">${String(index + 1).padStart(2, '0')}</span>
         <span class="player-info"><span class="player-name">${escapeHtml(player.name)}</span><span class="player-caption">${isActive ? 'Am Zug' : 'Team'}</span></span>
         <strong class="player-score">${formatPoints(player.score)}<small> Pkt.</small></strong>
         ${isActive ? '<span class="active-dot" aria-label="Aktives Team"></span>' : ''}
-      </button>`;
+      </article>`;
     }).join('');
     const emptyState = multiplayerRoomId && game.players.length === 0
         ? '<div class="empty-teams">Noch keine Mitspielenden – teile den Einladungslink.</div>'
@@ -221,23 +223,19 @@ function renderBoardSwitcher() {
 function renderHostTools() {
     if (game.currentQuestion)
         return '';
-    return `<button class="host-tools-toggle" data-action="toggle-host-tools" aria-label="Runden, Teams und Einladungslink" aria-expanded="${hostToolsOpen}" title="Runden, Teams und Einladungslink">☰</button>${hostToolsOpen ? `<aside class="host-tools-panel"><div class="host-tools-heading"><span class="section-kicker">HOST-STEUERUNG</span><button class="icon-button" data-action="toggle-host-tools" aria-label="Menü schließen">×</button></div>${renderBoardSwitcher()}<section class="teams-section"><div class="section-heading"><div><span class="section-kicker">PUNKTESTAND</span><h2>Wer ist dran?</h2></div></div>${renderScoreboard()}</section>${renderInvitePanel()}</aside>` : ''}`;
+    return `<button class="host-tools-toggle" data-action="toggle-host-tools" aria-label="Runden, Teams und Einladungslink" aria-expanded="${hostToolsOpen}" title="Runden, Teams und Einladungslink">☰</button>${hostToolsOpen ? `<aside class="host-tools-panel"><div class="host-tools-heading"><span class="section-kicker">HOST-STEUERUNG</span><button class="icon-button" data-action="toggle-host-tools" aria-label="Menü schließen">×</button></div>${renderBoardSwitcher()}<section class="teams-section"><div class="section-heading"><div><span class="section-kicker">PUNKTESTAND</span><h2>Automatische Zugfolge</h2></div></div>${renderScoreboard()}</section>${renderInvitePanel()}</aside>` : ''}`;
 }
-function renderPlayerStrip(players, activePlayerId, currentPlayerId, canSelect) {
+function renderPlayerStrip(players, activePlayerId, currentPlayerId) {
     const cards = players.map((player, index) => {
         const isActive = player.id === activePlayerId;
         const isCurrent = player.id === currentPlayerId;
         const initials = player.name.trim().split(/\s+/).slice(0, 2).map((part) => { var _a; return (_a = part[0]) !== null && _a !== void 0 ? _a : ''; }).join('').toLocaleUpperCase('de-DE');
-        const tagName = canSelect ? 'button' : 'article';
-        const actionAttributes = canSelect
-            ? `type="button" data-action="select-player" data-player-id="${escapeHtml(player.id)}" ${game.currentQuestion ? 'disabled' : ''} aria-pressed="${isActive}"`
-            : `${isActive ? 'aria-current="true"' : ''}`;
-        return `<${tagName} class="player-tile player-tone-${index % 3} ${isActive ? 'is-active' : ''} ${isCurrent ? 'is-self' : ''}" ${actionAttributes}>
+        return `<article class="player-tile player-tone-${index % 3} ${isActive ? 'is-active' : ''} ${isCurrent ? 'is-self' : ''}" ${isActive ? 'aria-current="true"' : ''}>
       <strong class="player-tile-score">${formatPoints(player.score)} <small>Pkt.</small></strong>
       <span class="player-tile-avatar" aria-hidden="true">${escapeHtml(initials)}</span>
       <span class="player-tile-name">${escapeHtml(player.name)}</span>
       <span class="player-tile-caption">${isCurrent ? 'DU' : isActive ? 'AM ZUG' : 'MITSPIELER'}</span>
-    </${tagName}>`;
+    </article>`;
     }).join('');
     const emptyState = players.length ? '' : '<div class="player-strip-empty">Warte auf Mitspielende …</div>';
     return `<section class="player-strip" aria-label="Mitspielende und Punktestand">${cards}${emptyState}</section>`;
@@ -253,7 +251,7 @@ function renderGuestView() {
     const state = sharedGameState;
     app.innerHTML = `<main class="app-shell board-only shared-game-board">
     ${renderBoard(state)}
-    ${renderPlayerStrip((_a = state === null || state === void 0 ? void 0 : state.players) !== null && _a !== void 0 ? _a : [], (_b = state === null || state === void 0 ? void 0 : state.activePlayerId) !== null && _b !== void 0 ? _b : '', guestPlayerId, false)}
+    ${renderPlayerStrip((_a = state === null || state === void 0 ? void 0 : state.players) !== null && _a !== void 0 ? _a : [], (_b = state === null || state === void 0 ? void 0 : state.activePlayerId) !== null && _b !== void 0 ? _b : '', guestPlayerId)}
     ${renderGuestQuestionDialog(state)}
     ${guestError ? `<div class="global-toast" role="status">${escapeHtml(guestError)}</div>` : ''}
   </main>`;
@@ -261,8 +259,12 @@ function renderGuestView() {
 function renderGuestQuestionDialog(state) {
     var _a, _b, _c;
     const question = state === null || state === void 0 ? void 0 : state.currentQuestion;
-    if (!question)
+    if (!question) {
+        lastGuestQuestionId = null;
         return '';
+    }
+    const isEntering = lastGuestQuestionId !== question.id;
+    lastGuestQuestionId = question.id;
     const activePlayer = state === null || state === void 0 ? void 0 : state.players.find((player) => player.id === state.activePlayerId);
     const isBuzzed = Boolean(guestPlayerId && (state === null || state === void 0 ? void 0 : state.buzzedPlayerIds.includes(guestPlayerId)));
     const canBuzz = Boolean((state === null || state === void 0 ? void 0 : state.buzzerIsOpen) && guestPlayerId && !isBuzzed && !guestBuzzPending);
@@ -282,7 +284,7 @@ function renderGuestQuestionDialog(state) {
     const timerDuration = (_a = state === null || state === void 0 ? void 0 : state.timerDuration) !== null && _a !== void 0 ? _a : 30;
     const timerRemaining = (_b = state === null || state === void 0 ? void 0 : state.timerRemaining) !== null && _b !== void 0 ? _b : timerDuration;
     const timerProgress = timerDuration > 0 ? Math.max(0, (timerRemaining / timerDuration) * 100) : 0;
-    return `<div class="dialog-backdrop guest-dialog-backdrop" role="presentation"><section class="question-dialog guest-question-dialog" role="dialog" aria-modal="true" aria-labelledby="guest-question-title">
+    return `<div class="dialog-backdrop guest-dialog-backdrop ${isEntering ? 'is-entering' : ''}" role="presentation"><section class="question-dialog guest-question-dialog ${isEntering ? 'is-entering' : ''}" role="dialog" aria-modal="true" aria-labelledby="guest-question-title">
     <header class="dialog-header"><div class="dialog-breadcrumb"><span>${escapeHtml(question.category)}</span><i>·</i><strong>${formatPoints(question.points)} Punkte</strong></div></header>
     <div class="question-body">
       <div class="question-main"><div class="eyebrow"><span class="eyebrow-line"></span>FRAGE</div><h2 id="guest-question-title">${escapeHtml(question.prompt)}</h2>
@@ -322,8 +324,12 @@ function renderBoard(state = null) {
 function renderQuestionDialog() {
     var _a, _b;
     const question = game.currentQuestion;
-    if (!question)
+    if (!question) {
+        lastHostQuestionId = null;
         return '';
+    }
+    const isEntering = lastHostQuestionId !== question.id;
+    lastHostQuestionId = question.id;
     const progress = timerDuration > 0 ? Math.max(0, (timerRemaining / timerDuration) * 100) : 0;
     const activePlayerName = escapeHtml((_b = (_a = game.activePlayer) === null || _a === void 0 ? void 0 : _a.name) !== null && _b !== void 0 ? _b : 'Warte auf einen Buzzer');
     const buzzerControls = game.buzzerIsOpen && !multiplayerRoomId
@@ -332,7 +338,7 @@ function renderQuestionDialog() {
     const exhaustedMessage = !game.canAnswer && !game.buzzerIsOpen
         ? '<div class="buzzer-empty"><span>Alle Teams hatten ihre Chance.</span> Reveale die Antwort oder schließe die Frage ab.</div>'
         : '';
-    return `<div class="dialog-backdrop" role="presentation"><section class="question-dialog" role="dialog" aria-modal="true" aria-labelledby="question-title">
+    return `<div class="dialog-backdrop ${isEntering ? 'is-entering' : ''}" role="presentation"><section class="question-dialog ${isEntering ? 'is-entering' : ''}" role="dialog" aria-modal="true" aria-labelledby="question-title">
     <header class="dialog-header"><div class="dialog-breadcrumb"><span>${escapeHtml(question.category)}</span><i>·</i><strong>${formatPoints(question.points)} Punkte</strong></div><button class="icon-button close-dialog" data-action="cancel-question" aria-label="Frage schließen">×</button></header>
     <div class="question-body">
       <div class="question-main"><div class="eyebrow"><span class="eyebrow-line"></span>FRAGE</div><h2 id="question-title">${escapeHtml(question.prompt)}</h2>
@@ -358,7 +364,7 @@ function render() {
     }
     app.innerHTML = `<main class="app-shell board-only shared-game-board">
     ${renderBoard()}
-    ${renderPlayerStrip(game.players, game.activePlayerId, null, true)}
+    ${renderPlayerStrip(game.players, game.activePlayerId, null)}
     ${renderHostTools()}
     ${renderQuestionDialog()}
     ${toastMessage && !game.currentQuestion ? `<div class="global-toast" role="status">${escapeHtml(toastMessage)}</div>` : ''}
@@ -366,7 +372,7 @@ function render() {
   </main>`;
 }
 function onClick(event) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j;
+    var _a, _b, _c, _d, _e, _f, _g, _h;
     const target = event.target instanceof Element ? event.target.closest('[data-action]') : null;
     if (!target || target.hasAttribute('disabled'))
         return;
@@ -415,9 +421,6 @@ function onClick(event) {
             game.cancelQuestion();
             toastMessage = '';
             break;
-        case 'select-player':
-            game.selectActivePlayer((_b = target.dataset.playerId) !== null && _b !== void 0 ? _b : '');
-            break;
         case 'add-player': {
             const name = window.prompt('Wie soll das Team heißen?');
             if (name && game.addPlayer(name))
@@ -425,10 +428,11 @@ function onClick(event) {
             break;
         }
         case 'mark-correct': {
+            const answeringPlayerName = (_c = (_b = game.activePlayer) === null || _b === void 0 ? void 0 : _b.name) !== null && _c !== void 0 ? _c : 'das Team';
             const points = game.markCorrect();
             if (points !== null) {
                 stopTimer();
-                showToast(`Richtig! ${formatPoints(points)} Punkte für ${(_d = (_c = game.activePlayer) === null || _c === void 0 ? void 0 : _c.name) !== null && _d !== void 0 ? _d : 'das Team'}.`);
+                showToast(`Richtig! ${formatPoints(points)} Punkte für ${answeringPlayerName}.`);
             }
             break;
         }
@@ -436,13 +440,13 @@ function onClick(event) {
             const penalty = game.markIncorrect();
             if (penalty !== null) {
                 stopTimer();
-                showToast(`${(_f = (_e = game.activePlayer) === null || _e === void 0 ? void 0 : _e.name) !== null && _f !== void 0 ? _f : 'Das Team'} verliert ${formatPoints(penalty)} Punkte.`);
+                showToast(`${(_e = (_d = game.activePlayer) === null || _d === void 0 ? void 0 : _d.name) !== null && _e !== void 0 ? _e : 'Das Team'} verliert ${formatPoints(penalty)} Punkte.`);
             }
             break;
         }
         case 'buzz-in':
-            if (game.buzzIn((_g = target.dataset.playerId) !== null && _g !== void 0 ? _g : ''))
-                showToast(`${(_j = (_h = game.activePlayer) === null || _h === void 0 ? void 0 : _h.name) !== null && _j !== void 0 ? _j : 'Ein Spieler'} ist am Buzzer!`);
+            if (game.buzzIn((_f = target.dataset.playerId) !== null && _f !== void 0 ? _f : ''))
+                showToast(`${(_h = (_g = game.activePlayer) === null || _g === void 0 ? void 0 : _g.name) !== null && _h !== void 0 ? _h : 'Ein Spieler'} ist am Buzzer!`);
             break;
         case 'reveal-answer':
             game.revealAnswer();
