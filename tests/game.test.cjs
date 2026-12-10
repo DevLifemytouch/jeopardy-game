@@ -47,6 +47,17 @@ test('automatically rotates turns after completed questions, including after a b
   assert.equal(game.activePlayerId, 'player-2');
 });
 
+test('lets the host manually choose the next player when no question is open', () => {
+  const game = new JeopardyGameForTests();
+  game.addPlayer('Team 3', 'player-3');
+
+  assert.equal(game.selectActivePlayer('player-3'), true);
+  assert.equal(game.activePlayerId, 'player-3');
+  assert.equal(game.selectQuestion('general-100'), true);
+  assert.equal(game.selectActivePlayer('player-2'), false);
+  assert.equal(game.activePlayerId, 'player-3');
+});
+
 test('subtracts half the points for a wrong answer and lets another team buzz in', () => {
   const game = new JeopardyGameForTests();
   game.selectQuestion('general-300');

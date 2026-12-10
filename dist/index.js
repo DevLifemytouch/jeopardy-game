@@ -189,12 +189,12 @@ function renderScoreboard() {
         const isActive = player.id === game.activePlayerId;
         const isCurrent = Boolean(game.currentQuestion && isActive);
         return `
-      <article class="player-card ${isActive ? 'is-active' : ''} ${isCurrent ? 'is-current' : ''}" ${isActive ? 'aria-current="true"' : ''}>
+      <button class="player-card ${isActive ? 'is-active' : ''} ${isCurrent ? 'is-current' : ''}" data-action="select-active-player" data-player-id="${escapeHtml(player.id)}" ${isActive || game.currentQuestion ? 'disabled' : ''} aria-pressed="${isActive}" title="${isActive ? 'Aktuell am Zug' : 'Als Nächstes auswählen'}">
         <span class="player-marker marker-${index % 4}">${String(index + 1).padStart(2, '0')}</span>
         <span class="player-info"><span class="player-name">${escapeHtml(player.name)}</span><span class="player-caption">${isActive ? 'Am Zug' : 'Team'}</span></span>
         <strong class="player-score">${formatPoints(player.score)}<small> Pkt.</small></strong>
         ${isActive ? '<span class="active-dot" aria-label="Aktives Team"></span>' : ''}
-      </article>`;
+      </button>`;
     }).join('');
     const emptyState = multiplayerRoomId && game.players.length === 0
         ? '<div class="empty-teams">Noch keine Mitspielenden – teile den Einladungslink.</div>'
@@ -223,7 +223,7 @@ function renderBoardSwitcher() {
 function renderHostTools() {
     if (game.currentQuestion)
         return '';
-    return `<button class="host-tools-toggle" data-action="toggle-host-tools" aria-label="Runden, Teams und Einladungslink" aria-expanded="${hostToolsOpen}" title="Runden, Teams und Einladungslink">☰</button>${hostToolsOpen ? `<aside class="host-tools-panel"><div class="host-tools-heading"><span class="section-kicker">HOST-STEUERUNG</span><button class="icon-button" data-action="toggle-host-tools" aria-label="Menü schließen">×</button></div>${renderBoardSwitcher()}<section class="teams-section"><div class="section-heading"><div><span class="section-kicker">PUNKTESTAND</span><h2>Automatische Zugfolge</h2></div></div>${renderScoreboard()}</section>${renderInvitePanel()}</aside>` : ''}`;
+    return `<button class="host-tools-toggle" data-action="toggle-host-tools" aria-label="Runden, Teams und Einladungslink" aria-expanded="${hostToolsOpen}" title="Runden, Teams und Einladungslink">☰</button>${hostToolsOpen ? `<aside class="host-tools-panel"><div class="host-tools-heading"><span class="section-kicker">HOST-STEUERUNG</span><button class="icon-button" data-action="toggle-host-tools" aria-label="Menü schließen">×</button></div>${renderBoardSwitcher()}<section class="teams-section"><div class="section-heading"><div><span class="section-kicker">PUNKTESTAND</span><h2>Nächsten Zug wählen</h2></div></div>${renderScoreboard()}</section>${renderInvitePanel()}</aside>` : ''}`;
 }
 function renderPlayerStrip(players, activePlayerId, currentPlayerId) {
     const cards = players.map((player, index) => {
@@ -386,6 +386,12 @@ function onClick(event) {
         case 'select-board':
             game.selectBoard(Number(target.dataset.board));
             break;
+        case 'select-active-player': {
+            const player = game.players.find((item) => item.id === target.dataset.playerId);
+            if (player && game.selectActivePlayer(player.id))
+                showToast(`${player.name} ist als Nächstes dran.`);
+            break;
+        }
         case 'create-room':
             sendNetworkMessage({ type: 'create-room' });
             break;

@@ -109,6 +109,12 @@ class JeopardyGame {
             this.activePlayerId = id;
         return true;
     }
+    selectActivePlayer(playerId) {
+        if (this.currentQuestion || !this.players.some((player) => player.id === playerId))
+            return false;
+        this.activePlayerId = playerId;
+        return true;
+    }
     openBuzzer() {
         if (!this.currentQuestion || this.canAnswer || this.availableBuzzerPlayers.length === 0)
             return false;
