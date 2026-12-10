@@ -127,3 +127,20 @@ test('provides six categories with four questions on each board and doubles ever
     }
   }
 });
+
+test('uses the requested categories and gives a word for question-formulation clues', () => {
+  const game = new JeopardyGameForTests();
+  assert.deepEqual(Array.from(game.categories), [
+    'Essen und Trinken',
+    'Geographie',
+    'Mathematik',
+    'Gaming',
+    'Sprichwörter',
+    'Was ist die Frage',
+  ]);
+
+  const questionFromWordItems = game.questions.filter((question) => question.category === 'Was ist die Frage');
+  assert.equal(questionFromWordItems.length, 8);
+  assert.ok(questionFromWordItems.every((question) => /^Gesuchtes Wort: „.+“\. Formuliere eine passende Frage\.$/.test(question.prompt)));
+  assert.ok(questionFromWordItems.every((question) => question.answer.endsWith('?')));
+});

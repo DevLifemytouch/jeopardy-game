@@ -264,13 +264,14 @@ function renderGuestQuestionDialog(state) {
         return '';
     }
     const isEntering = lastGuestQuestionId !== question.id;
+    const isQuestionFromWord = question.category === 'Was ist die Frage';
     lastGuestQuestionId = question.id;
     const activePlayer = state === null || state === void 0 ? void 0 : state.players.find((player) => player.id === state.activePlayerId);
     const isBuzzed = Boolean(guestPlayerId && (state === null || state === void 0 ? void 0 : state.buzzedPlayerIds.includes(guestPlayerId)));
     const canBuzz = Boolean((state === null || state === void 0 ? void 0 : state.buzzerIsOpen) && guestPlayerId && !isBuzzed && !guestBuzzPending);
-    let status = 'Der Host bewertet die Antwort.';
+    let status = isQuestionFromWord ? 'Der Host bewertet deine Frage.' : 'Der Host bewertet die Antwort.';
     if (state === null || state === void 0 ? void 0 : state.publicAnswerVisible)
-        status = 'Die Antwort wurde für alle aufgedeckt.';
+        status = isQuestionFromWord ? 'Die Musterfrage wurde für alle aufgedeckt.' : 'Die Antwort wurde für alle aufgedeckt.';
     else if (canBuzz)
         status = 'Die Frage ist offen – buzzere jetzt!';
     else if ((state === null || state === void 0 ? void 0 : state.buzzerIsOpen) && isBuzzed)
@@ -278,7 +279,7 @@ function renderGuestQuestionDialog(state) {
     else if (state === null || state === void 0 ? void 0 : state.buzzerIsOpen)
         status = 'Der Buzzer ist freigegeben. Die anderen können buzzern.';
     else if ((state === null || state === void 0 ? void 0 : state.canAnswer) && (activePlayer === null || activePlayer === void 0 ? void 0 : activePlayer.id) === guestPlayerId)
-        status = 'Du bist dran! Antworte laut dem Host.';
+        status = isQuestionFromWord ? 'Du bist dran! Formuliere eine Frage zum gesuchten Wort.' : 'Du bist dran! Antworte laut dem Host.';
     else if ((state === null || state === void 0 ? void 0 : state.canAnswer) && activePlayer)
         status = `${activePlayer.name} ist gerade am Zug.`;
     const timerDuration = (_a = state === null || state === void 0 ? void 0 : state.timerDuration) !== null && _a !== void 0 ? _a : 30;
@@ -287,13 +288,13 @@ function renderGuestQuestionDialog(state) {
     return `<div class="dialog-backdrop guest-dialog-backdrop ${isEntering ? 'is-entering' : ''}" role="presentation"><section class="question-dialog guest-question-dialog ${isEntering ? 'is-entering' : ''}" role="dialog" aria-modal="true" aria-labelledby="guest-question-title">
     <header class="dialog-header"><div class="dialog-breadcrumb"><span>${escapeHtml(question.category)}</span><i>·</i><strong>${formatPoints(question.points)} Punkte</strong></div></header>
     <div class="question-body">
-      <div class="question-main"><div class="eyebrow"><span class="eyebrow-line"></span>FRAGE</div><h2 id="guest-question-title">${escapeHtml(question.prompt)}</h2>
+      <div class="question-main"><div class="eyebrow"><span class="eyebrow-line"></span>${isQuestionFromWord ? 'GESUCHTES WORT' : 'FRAGE'}</div><h2 id="guest-question-title">${escapeHtml(question.prompt)}</h2>
         <div class="active-turn"><span class="turn-icon">↗</span><span>Gerade am Zug: <strong>${escapeHtml((_c = activePlayer === null || activePlayer === void 0 ? void 0 : activePlayer.name) !== null && _c !== void 0 ? _c : 'Warte auf einen Buzzer')}</strong></span></div>
         <p class="guest-dialog-status" role="status">${escapeHtml(guestError || status)}</p>
       </div>
       <aside class="guest-question-side"><div class="timer-card guest-timer-card"><div class="timer-label"><span class="timer-icon">◷</span>COUNTDOWN</div><div class="timer-display ${timerRemaining <= 5 && (state === null || state === void 0 ? void 0 : state.timerRunning) ? 'is-urgent' : ''}">${String(Math.floor(timerRemaining / 60)).padStart(2, '0')}:${String(timerRemaining % 60).padStart(2, '0')}</div><div class="timer-track"><span style="width:${timerProgress}%"></span></div></div><div class="guest-buzzer-card"><span class="timer-label"><span class="live-dot"></span>MITMACHEN</span>${canBuzz ? '<button class="player-buzzer" data-action="player-buzz">BUZZERN<span>JETZT DRÜCKEN</span></button>' : `<p>${escapeHtml(isBuzzed ? 'Dein Buzzer für diese Frage ist schon verbraucht.' : guestBuzzPending ? 'Buzzer wird gesendet …' : 'Warte auf deine Chance.')}</p>`}</div></aside>
     </div>
-    ${(state === null || state === void 0 ? void 0 : state.publicAnswerVisible) && question.answer ? `<div class="revealed-answer"><span class="reveal-spark">✦</span><div><small>ANTWORT AUFGEDECKT</small><strong>${escapeHtml(question.answer)}</strong></div></div>` : '<div class="guest-answer-hidden"><span class="answer-lock">◈</span> Die Antwort wird beim Reveal für alle angezeigt.</div>'}
+    ${(state === null || state === void 0 ? void 0 : state.publicAnswerVisible) && question.answer ? `<div class="revealed-answer"><span class="reveal-spark">✦</span><div><small>${isQuestionFromWord ? 'MUSTERFRAGE AUFGEDECKT' : 'ANTWORT AUFGEDECKT'}</small><strong>${escapeHtml(question.answer)}</strong></div></div>` : `<div class="guest-answer-hidden"><span class="answer-lock">◈</span> ${isQuestionFromWord ? 'Die Musterfrage wird beim Aufdecken für alle angezeigt.' : 'Die Antwort wird beim Reveal für alle angezeigt.'}</div>`}
     <footer class="guest-dialog-footer">${escapeHtml(guestError || status)}</footer>
   </section></div>`;
 }
@@ -331,6 +332,7 @@ function renderQuestionDialog() {
     const isEntering = lastHostQuestionId !== question.id;
     lastHostQuestionId = question.id;
     const progress = timerDuration > 0 ? Math.max(0, (timerRemaining / timerDuration) * 100) : 0;
+    const isQuestionFromWord = question.category === 'Was ist die Frage';
     const activePlayerName = escapeHtml((_b = (_a = game.activePlayer) === null || _a === void 0 ? void 0 : _a.name) !== null && _b !== void 0 ? _b : 'Warte auf einen Buzzer');
     const buzzerControls = game.buzzerIsOpen && !multiplayerRoomId
         ? `<div class="buzzer-panel"><div class="buzzer-title"><span class="live-dot"></span><div><strong>Buzzer freigegeben</strong><small>Wer meldet sich als Nächstes?</small></div></div><div class="buzzer-buttons">${game.availableBuzzerPlayers.map((player, index) => `<button class="buzz-button" data-action="buzz-in" data-player-id="${escapeHtml(player.id)}"><span class="buzz-key">${index + 1}</span>${escapeHtml(player.name)} buzzert</button>`).join('')}</div></div>`
@@ -341,15 +343,15 @@ function renderQuestionDialog() {
     return `<div class="dialog-backdrop ${isEntering ? 'is-entering' : ''}" role="presentation"><section class="question-dialog ${isEntering ? 'is-entering' : ''}" role="dialog" aria-modal="true" aria-labelledby="question-title">
     <header class="dialog-header"><div class="dialog-breadcrumb"><span>${escapeHtml(question.category)}</span><i>·</i><strong>${formatPoints(question.points)} Punkte</strong></div><button class="icon-button close-dialog" data-action="cancel-question" aria-label="Frage schließen">×</button></header>
     <div class="question-body">
-      <div class="question-main"><div class="eyebrow"><span class="eyebrow-line"></span>FRAGE</div><h2 id="question-title">${escapeHtml(question.prompt)}</h2>
+      <div class="question-main"><div class="eyebrow"><span class="eyebrow-line"></span>${isQuestionFromWord ? 'GESUCHTES WORT' : 'FRAGE'}</div><h2 id="question-title">${escapeHtml(question.prompt)}</h2>
         <div class="active-turn"><span class="turn-icon">↗</span><span>Gerade am Zug: <strong>${activePlayerName}</strong></span></div>
       </div>
       <aside class="timer-card"><div class="timer-label"><span class="timer-icon">◷</span>COUNTDOWN</div><div class="timer-display ${timerRemaining <= 5 && timerRunning ? 'is-urgent' : ''}" aria-live="polite">${String(Math.floor(timerRemaining / 60)).padStart(2, '0')}:${String(timerRemaining % 60).padStart(2, '0')}</div><div class="timer-track"><span style="width:${progress}%"></span></div>
         <div class="timer-controls"><select class="timer-select" aria-label="Countdown-Länge" ${timerRunning ? 'disabled' : ''}><option value="15" ${timerDuration === 15 ? 'selected' : ''}>15 Sekunden</option><option value="30" ${timerDuration === 30 ? 'selected' : ''}>30 Sekunden</option><option value="60" ${timerDuration === 60 ? 'selected' : ''}>60 Sekunden</option></select><button class="timer-toggle" data-action="toggle-timer">${timerRunning ? 'Pause' : timerRemaining === 0 ? 'Nochmal' : 'Starten'}</button><button class="timer-reset" data-action="reset-timer" aria-label="Countdown zurücksetzen" title="Zurücksetzen">↺</button></div>
       </aside>
     </div>
-    <div class="host-answer"><div class="answer-label"><span class="answer-lock">◈</span><div><strong>Nur für den Host</strong><small>Die Lösung ist für dich sichtbar.</small></div></div><p>${escapeHtml(question.answer)}</p></div>
-    ${game.publicAnswerVisible ? `<div class="revealed-answer"><span class="reveal-spark">✦</span><div><small>ANTWORT AUFGEDECKT</small><strong>${escapeHtml(question.answer)}</strong></div></div>` : `<button class="reveal-button" data-action="reveal-answer"><span>◉</span> Antwort für alle revealen</button>`}
+    <div class="host-answer"><div class="answer-label"><span class="answer-lock">◈</span><div><strong>Nur für den Host</strong><small>${isQuestionFromWord ? 'Mögliche Frage zur Bewertung.' : 'Die Lösung ist für dich sichtbar.'}</small></div></div><p>${escapeHtml(question.answer)}</p></div>
+    ${game.publicAnswerVisible ? `<div class="revealed-answer"><span class="reveal-spark">✦</span><div><small>${isQuestionFromWord ? 'MUSTERFRAGE AUFGEDECKT' : 'ANTWORT AUFGEDECKT'}</small><strong>${escapeHtml(question.answer)}</strong></div></div>` : `<button class="reveal-button" data-action="reveal-answer"><span>◉</span> ${isQuestionFromWord ? 'Musterfrage für alle anzeigen' : 'Antwort für alle revealen'}</button>`}
     ${buzzerControls}${exhaustedMessage}
     ${toastMessage ? `<div class="toast-message" role="status">${escapeHtml(toastMessage)}</div>` : ''}
     <footer class="dialog-footer"><div class="footer-note">${game.canAnswer ? game.publicAnswerVisible ? 'Bewerte die Antwort von ' + activePlayerName : 'Reveale die Antwort, bevor du Punkte vergibst' : multiplayerRoomId && game.buzzerIsOpen ? 'Spieler buzzern über ihre Geräte' : game.buzzerIsOpen ? 'Warte auf den nächsten Buzzer' : 'Keine weiteren Buzzer verfügbar'}</div><div class="answer-actions"><button class="wrong-button" data-action="mark-wrong" ${game.canAnswer ? '' : 'disabled'}><span>×</span> Falsch <small>−${formatPoints(Math.ceil(question.points / 2))}</small></button><button class="correct-button" data-action="mark-correct" ${game.canAnswer && game.publicAnswerVisible ? '' : 'disabled'}><span>✓</span> Richtig <small>+${formatPoints(question.points)}</small></button></div><button class="finish-button" data-action="finish-question">Frage abschließen</button></footer>
