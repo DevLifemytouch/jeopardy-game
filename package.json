@@ -1,12 +1,16 @@
 {
-  "name": "${PROJECT_NAME}",
+  "name": "jeopardy-game",
   "version": "1.0.0",
   "description": "",
   "main": "dist/index.js",
   "scripts": {
-    "build": "tsc"
+    "build": "tsc",
+    "test": "npm run build && node --test",
+    "start": "node server.cjs"
   },
-  "dependencies": {},
+  "dependencies": {
+    "ws": "^8.18.3"
+  },
   "devDependencies": {
     "typescript": "^6.0.3"
   },
