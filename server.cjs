@@ -70,12 +70,16 @@ function createGameServer({ publicDir = __dirname } = {}) {
       return {
         players: [...room.players.values()].map(({ id, name, score }) => ({ id, name, score })),
         currentQuestion: null,
+        currentBoard: 1,
         completedQuestionIds: [],
         buzzedPlayerIds: [],
         activePlayerId: '',
         buzzerIsOpen: false,
         canAnswer: false,
         publicAnswerVisible: false,
+        timerDuration: 30,
+        timerRemaining: 30,
+        timerRunning: false,
       };
     }
     return room.state;
@@ -116,6 +120,7 @@ function createGameServer({ publicDir = __dirname } = {}) {
     return {
       players,
       currentQuestion,
+      currentBoard: input.currentBoard === 2 ? 2 : 1,
       completedQuestionIds: Array.isArray(input.completedQuestionIds)
         ? input.completedQuestionIds.filter((id) => typeof id === 'string').slice(0, 100)
         : [],
@@ -126,6 +131,11 @@ function createGameServer({ publicDir = __dirname } = {}) {
       buzzerIsOpen: Boolean(input.buzzerIsOpen && currentQuestion),
       canAnswer: Boolean(input.canAnswer && currentQuestion),
       publicAnswerVisible: Boolean(input.publicAnswerVisible && currentQuestion?.answer),
+      timerDuration: Number.isFinite(input.timerDuration) ? Math.min(60, Math.max(1, input.timerDuration)) : 30,
+      timerRemaining: Number.isFinite(input.timerRemaining)
+        ? Math.min(Number.isFinite(input.timerDuration) ? Math.min(60, Math.max(1, input.timerDuration)) : 30, Math.max(0, input.timerRemaining))
+        : Number.isFinite(input.timerDuration) ? Math.min(60, Math.max(1, input.timerDuration)) : 30,
+      timerRunning: Boolean(input.timerRunning && currentQuestion && Number.isFinite(input.timerRemaining) && input.timerRemaining > 0),
     };
   }
 

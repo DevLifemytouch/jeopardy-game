@@ -69,3 +69,36 @@ test('assigns the question to the selected team and only opens the online buzzer
   assert.equal(game.buzzerIsOpen, false);
   assert.equal(game.availableBuzzerPlayers.length, 0);
 });
+
+test('switches to the double-points board only when selected and preserves round selection', () => {
+  const game = new JeopardyGameForTests();
+
+  assert.equal(game.currentBoard, 1);
+  assert.deepEqual(Array.from(game.currentValues), [100, 200, 300, 500]);
+  assert.equal(game.selectQuestion('general-2-200'), false);
+  assert.equal(game.currentBoard, 1);
+  assert.equal(game.selectBoard(2), true);
+  assert.deepEqual(Array.from(game.currentValues), [200, 400, 600, 1000]);
+  assert.equal(game.selectQuestion('general-2-200'), true);
+  assert.equal(game.currentQuestion.points, 200);
+  assert.equal(game.selectBoard(1), false);
+  assert.equal(game.cancelQuestion(), true);
+  assert.equal(game.currentBoard, 2);
+  assert.equal(game.selectBoard(3), false);
+  assert.equal(game.selectBoard(1), true);
+  assert.equal(game.selectQuestion('general-100'), true);
+});
+
+test('provides six categories with four questions on each board and doubles every second-board value', () => {
+  const game = new JeopardyGameForTests();
+
+  for (const board of [1, 2]) {
+    const questions = game.questions.filter((question) => question.board === board);
+    const expectedValues = board === 1 ? [100, 200, 300, 500] : [200, 400, 600, 1000];
+    assert.equal(questions.length, 24);
+    for (const category of game.categories) {
+      const categoryValues = Array.from(questions.filter((question) => question.category === category), (question) => question.points).sort((a, b) => a - b);
+      assert.deepEqual(categoryValues, expectedValues);
+    }
+  }
+});

@@ -55,20 +55,28 @@ test('assigns the question before opening the buzzer and keeps the answer privat
   const questionState = {
     players: [{ ...firstPlayer, score: 200 }, secondPlayer],
     activePlayerId: firstPlayer.id,
-    currentQuestion: { id: 'general-100', category: 'Allgemeinwissen', points: 100, prompt: 'Hauptstadt von Frankreich?', answer: 'Paris' },
+    currentQuestion: { id: 'general-2-200', category: 'Allgemeinwissen', points: 200, prompt: 'Hauptstadt von Frankreich?', answer: 'Paris' },
+    currentBoard: 2,
     completedQuestionIds: ['gaming-100'],
     buzzedPlayerIds: [],
     buzzerIsOpen: false,
     canAnswer: true,
     publicAnswerVisible: false,
+    timerDuration: 30,
+    timerRemaining: 21,
+    timerRunning: true,
   };
-  const privateState = receive(playerOne, 'state', (message) => message.state.currentQuestion?.id === 'general-100');
+  const privateState = receive(playerOne, 'state', (message) => message.state.currentQuestion?.id === 'general-2-200');
   host.send(JSON.stringify({ type: 'sync', state: questionState }));
   const deliveredState = await privateState;
   assert.equal(deliveredState.state.currentQuestion.answer, undefined);
+  assert.equal(deliveredState.state.currentBoard, 2);
   assert.equal(deliveredState.state.activePlayerId, firstPlayer.id);
   assert.equal(deliveredState.state.buzzerIsOpen, false);
   assert.equal(deliveredState.state.canAnswer, true);
+  assert.equal(deliveredState.state.timerDuration, 30);
+  assert.equal(deliveredState.state.timerRemaining, 21);
+  assert.equal(deliveredState.state.timerRunning, true);
   assert.deepEqual(deliveredState.state.completedQuestionIds, ['gaming-100']);
   assert.equal(deliveredState.state.players.find((player) => player.id === firstPlayer.id).score, 200);
 
