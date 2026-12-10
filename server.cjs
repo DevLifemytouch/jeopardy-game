@@ -68,6 +68,7 @@ function createGameServer({ publicDir = __dirname } = {}) {
   function publicState(room) {
     if (!room.state) {
       return {
+        gameMode: 'jeopardy',
         players: [...room.players.values()].map(({ id, name, score }) => ({ id, name, score })),
         currentQuestion: null,
         currentBoard: 1,
@@ -117,7 +118,73 @@ function createGameServer({ publicDir = __dirname } = {}) {
       }
     }
     const knownPlayerIds = new Set(players.map((player) => player.id));
+    const gameMode = input.gameMode === 'chatduell' ? 'chatduell' : 'jeopardy';
+    let chatDuell = null;
+    if (gameMode === 'chatduell' && input.chatDuell && typeof input.chatDuell === 'object') {
+      const source = input.chatDuell;
+      const validTeams = new Set(['red', 'blue']);
+      const validPhases = new Set(['setup', 'initial-buzz', 'initial-answer', 'challenge-answer', 'control', 'steal', 'round-over']);
+      const revealedAnswerIds = Array.isArray(source.revealedAnswerIds)
+        ? source.revealedAnswerIds.filter((id) => typeof id === 'string').slice(0, 6)
+        : [];
+      const revealedAnswerTeams = source.revealedAnswerTeams && typeof source.revealedAnswerTeams === 'object' && !Array.isArray(source.revealedAnswerTeams)
+        ? Object.fromEntries(Object.entries(source.revealedAnswerTeams)
+          .filter(([id, team]) => revealedAnswerIds.includes(id) && validTeams.has(team)))
+        : {};
+      let question = null;
+      if (source.question && typeof source.question === 'object') {
+        const { id, prompt } = source.question;
+        if (typeof id === 'string' && typeof prompt === 'string' && Array.isArray(source.question.answers)) {
+          question = {
+            id: id.slice(0, 100),
+            prompt: prompt.slice(0, 1000),
+            answers: source.question.answers.slice(0, 6).flatMap((answer) => {
+              if (!answer || typeof answer.id !== 'string' || !Number.isInteger(answer.points) || answer.points < 1 || answer.points > 100) return [];
+              return [{
+                id: answer.id.slice(0, 100),
+                points: answer.points,
+                ...(revealedAnswerIds.includes(answer.id) && typeof answer.text === 'string' ? { text: answer.text.slice(0, 100) } : {}),
+              }];
+            }),
+          };
+        }
+      }
+      const teamAssignments = {};
+      const teamCounts = { red: 0, blue: 0 };
+      if (source.teamAssignments && typeof source.teamAssignments === 'object') {
+        for (const [playerId, team] of Object.entries(source.teamAssignments)) {
+          if (!knownPlayerIds.has(playerId) || !validTeams.has(team) || teamCounts[team] >= 2) continue;
+          teamAssignments[playerId] = team;
+          teamCounts[team] += 1;
+        }
+      }
+      const memberNames = (team) => Array.isArray(source.teamMembers?.[team])
+        ? source.teamMembers[team].filter((name) => typeof name === 'string').slice(0, 2).map((name) => name.slice(0, 28))
+        : [];
+      const scores = (team) => Number.isFinite(source.scores?.[team]) ? Math.min(10000000, Math.max(0, source.scores[team])) : 0;
+      chatDuell = {
+        phase: validPhases.has(source.phase) ? source.phase : 'setup',
+        question,
+        teamAssignments,
+        allowedTeam: validTeams.has(source.allowedTeam) ? source.allowedTeam : null,
+        scores: { red: scores('red'), blue: scores('blue') },
+        teamMembers: { red: memberNames('red'), blue: memberNames('blue') },
+        activeTeam: validTeams.has(source.activeTeam) ? source.activeTeam : null,
+        activePlayerName: typeof source.activePlayerName === 'string' ? source.activePlayerName.slice(0, 28) : '',
+        controlTeam: validTeams.has(source.controlTeam) ? source.controlTeam : null,
+        stealTeam: validTeams.has(source.stealTeam) ? source.stealTeam : null,
+        firstTeam: validTeams.has(source.firstTeam) ? source.firstTeam : null,
+        roundWinner: validTeams.has(source.roundWinner) ? source.roundWinner : null,
+        strikes: Number.isInteger(source.strikes) ? Math.min(3, Math.max(0, source.strikes)) : 0,
+        revealedAnswerIds,
+        revealedAnswerTeams,
+        usedQuestionIds: Array.isArray(source.usedQuestionIds)
+          ? source.usedQuestionIds.filter((id) => typeof id === 'string').slice(0, 100)
+          : [],
+      };
+    }
     return {
+      gameMode,
       players,
       currentQuestion,
       currentBoard: input.currentBoard === 2 ? 2 : 1,
@@ -136,6 +203,7 @@ function createGameServer({ publicDir = __dirname } = {}) {
         ? Math.min(Number.isFinite(input.timerDuration) ? Math.min(60, Math.max(1, input.timerDuration)) : 30, Math.max(0, input.timerRemaining))
         : Number.isFinite(input.timerDuration) ? Math.min(60, Math.max(1, input.timerDuration)) : 30,
       timerRunning: Boolean(input.timerRunning && currentQuestion && Number.isFinite(input.timerRemaining) && input.timerRemaining > 0),
+      chatDuell,
     };
   }
 
@@ -221,7 +289,10 @@ function createGameServer({ publicDir = __dirname } = {}) {
       if (message.type === 'buzz' && socket.role === 'player') {
         const player = room.players.get(socket.playerId);
         const state = room.state;
-        if (!player || player.socket !== socket || !state?.currentQuestion || !state.buzzerIsOpen || state.buzzedPlayerIds.includes(player.id)) {
+        const chatDuellTeam = state?.gameMode === 'chatduell' ? state.chatDuell?.teamAssignments[player?.id] : null;
+        const teamIsEligible = state?.gameMode !== 'chatduell'
+          || Boolean(chatDuellTeam && (!state.chatDuell.allowedTeam || state.chatDuell.allowedTeam === chatDuellTeam));
+        if (!player || player.socket !== socket || !state?.currentQuestion || !state.buzzerIsOpen || state.buzzedPlayerIds.includes(player.id) || !teamIsEligible) {
           send(socket, { type: 'buzz-rejected' });
           if (state) send(socket, { type: 'state', state: publicState(room) });
           return;

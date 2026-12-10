@@ -2,6 +2,8 @@ const game = new JeopardyGame();
 const app = document.querySelector<HTMLDivElement>('#app');
 const roomFromUrl = new URLSearchParams(window.location.search).get('room');
 const isGuestView = Boolean(roomFromUrl);
+let selectedGame: 'jeopardy' | 'chatduell' | null = null;
+const chatDuellGame = new ChatDuellGame();
 
 interface SharedPlayer {
   id: string;
@@ -17,7 +19,34 @@ interface SharedQuestion {
   answer?: string;
 }
 
+interface SharedChatDuellQuestion {
+  id: string;
+  prompt: string;
+  answers: Array<{ id: string; text?: string; points: number }>;
+}
+
+interface SharedChatDuellState {
+  phase: string;
+  question: SharedChatDuellQuestion | null;
+  teamAssignments: Record<string, ChatDuellTeam>;
+  allowedTeam: ChatDuellTeam | null;
+  scores: Record<ChatDuellTeam, number>;
+  teamMembers: Record<ChatDuellTeam, string[]>;
+  activeTeam: ChatDuellTeam | null;
+  activePlayerName: string;
+  activePlayerId: string;
+  controlTeam: ChatDuellTeam | null;
+  stealTeam: ChatDuellTeam | null;
+  firstTeam: ChatDuellTeam | null;
+  roundWinner: ChatDuellTeam | null;
+  strikes: number;
+  revealedAnswerIds: string[];
+  revealedAnswerTeams: Record<string, ChatDuellTeam>;
+  usedQuestionIds: string[];
+}
+
 interface SharedGameState {
+  gameMode?: 'jeopardy' | 'chatduell';
   players: SharedPlayer[];
   currentQuestion: SharedQuestion | null;
   currentBoard: 1 | 2;
@@ -30,6 +59,7 @@ interface SharedGameState {
   timerDuration: number;
   timerRemaining: number;
   timerRunning: boolean;
+  chatDuell?: SharedChatDuellState | null;
 }
 
 let timerInterval: number | null = null;
@@ -48,9 +78,13 @@ let guestPlayerName = '';
 let guestStatus = 'Bitte gib deinen Namen ein.';
 let guestError = '';
 let sharedGameState: SharedGameState | null = null;
+let chatDuellTeamAssignments: Record<string, ChatDuellTeam> = {};
 let guestBuzzPending = false;
 let lastHostQuestionId: string | null = null;
 let lastGuestQuestionId: string | null = null;
+let lastRenderedChatDuellQuestionId: string | null = null;
+let lastRenderedChatDuellAnswerIds = new Set<string>();
+let chatDuellAudioContext: AudioContext | null = null;
 
 if (!app) throw new Error('Die App-Oberfläche konnte nicht geladen werden.');
 
@@ -63,6 +97,55 @@ function escapeHtml(value: string): string {
 
 function formatPoints(points: number): string {
   return new Intl.NumberFormat('de-DE').format(points);
+}
+
+function chatDuellRoundPoints(question: SharedChatDuellQuestion, revealedAnswerIds: string[]): number {
+  const revealed = new Set(revealedAnswerIds);
+  return question.answers
+    .filter((answer) => revealed.has(answer.id))
+    .reduce((total, answer) => total + answer.points, 0);
+}
+
+function unlockChatDuellAudio(): AudioContext | null {
+  try {
+    if (typeof window.AudioContext !== 'function') return null;
+    chatDuellAudioContext ??= new window.AudioContext();
+    if (chatDuellAudioContext.state === 'suspended') void chatDuellAudioContext.resume().catch(() => undefined);
+    return chatDuellAudioContext;
+  } catch {
+    return null;
+  }
+}
+
+function playChatDuellBuzzer(): void {
+  const audioContext = unlockChatDuellAudio();
+  if (!audioContext) return;
+
+  try {
+    const startTime = audioContext.currentTime;
+    const filter = audioContext.createBiquadFilter();
+    const volume = audioContext.createGain();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(1500, startTime);
+    volume.gain.setValueAtTime(0.0001, startTime);
+    volume.gain.exponentialRampToValueAtTime(0.32, startTime + 0.025);
+    volume.gain.setValueAtTime(0.32, startTime + 0.34);
+    volume.gain.exponentialRampToValueAtTime(0.0001, startTime + 0.55);
+    filter.connect(volume);
+    volume.connect(audioContext.destination);
+
+    for (const frequency of [410, 480]) {
+      const oscillator = audioContext.createOscillator();
+      oscillator.type = 'sawtooth';
+      oscillator.frequency.setValueAtTime(frequency, startTime);
+      oscillator.frequency.exponentialRampToValueAtTime(frequency * 0.92, startTime + 0.4);
+      oscillator.connect(filter);
+      oscillator.start(startTime);
+      oscillator.stop(startTime + 0.56);
+    }
+  } catch {
+    // Audio ist optional; ohne Browser-Audio bleibt das Spiel spielbar.
+  }
 }
 
 function showToast(message: string): void {
@@ -116,6 +199,7 @@ function sendNetworkMessage(message: Record<string, unknown>): void {
 function createSharedGameState(): SharedGameState {
   const question = game.currentQuestion;
   return {
+    gameMode: 'jeopardy',
     players: game.players.map(({ id, name, score }) => ({ id, name, score })),
     currentQuestion: question ? {
       id: question.id,
@@ -138,7 +222,57 @@ function createSharedGameState(): SharedGameState {
 }
 
 function syncGameState(): void {
-  if (multiplayerRoomId) sendNetworkMessage({ type: 'sync', state: createSharedGameState() });
+  if (!multiplayerRoomId) return;
+  if (selectedGame === 'chatduell') {
+    const question = chatDuellGame.currentQuestion;
+    const currentBuzzerPlayer = chatDuellGame.phase === 'initial-answer'
+      ? chatDuellGame.activePlayerId
+      : '';
+    const state: SharedGameState = {
+      gameMode: 'chatduell',
+      players: game.players.map(({ id, name, score }) => ({ id, name, score })),
+      currentQuestion: question ? { id: question.id, category: 'ChatDuell', points: 100, prompt: question.prompt } : null,
+      currentBoard: 1,
+      completedQuestionIds: [...chatDuellGame.usedQuestionIds],
+      buzzedPlayerIds: currentBuzzerPlayer ? [currentBuzzerPlayer] : [],
+      activePlayerId: chatDuellGame.activePlayerId,
+      buzzerIsOpen: chatDuellGame.phase === 'initial-buzz',
+      canAnswer: false,
+      publicAnswerVisible: false,
+      timerDuration: 30,
+      timerRemaining: 30,
+      timerRunning: false,
+      chatDuell: {
+        phase: chatDuellGame.phase,
+        question: question ? {
+          id: question.id,
+          prompt: question.prompt,
+          answers: question.answers.map(({ id, text, points }) => ({ id, text, points })),
+        } : null,
+        teamAssignments: { ...chatDuellTeamAssignments },
+        allowedTeam: null,
+        scores: { ...chatDuellGame.scores },
+        teamMembers: {
+          red: [...chatDuellGame.teamMembers.red],
+          blue: [...chatDuellGame.teamMembers.blue],
+        },
+        activeTeam: chatDuellGame.activeTeam,
+        activePlayerName: chatDuellGame.activePlayerName,
+        activePlayerId: chatDuellGame.activePlayerId,
+        controlTeam: chatDuellGame.controlTeam,
+        stealTeam: chatDuellGame.stealTeam,
+        firstTeam: chatDuellGame.firstTeam,
+        roundWinner: chatDuellGame.roundWinner,
+        strikes: chatDuellGame.strikes,
+        revealedAnswerIds: [...chatDuellGame.revealedAnswerIds],
+        revealedAnswerTeams: { ...chatDuellGame.revealedAnswerTeams },
+        usedQuestionIds: [...chatDuellGame.usedQuestionIds],
+      },
+    };
+    sendNetworkMessage({ type: 'sync', state });
+    return;
+  }
+  sendNetworkMessage({ type: 'sync', state: createSharedGameState() });
 }
 
 function handleNetworkMessage(rawMessage: string): void {
@@ -154,6 +288,7 @@ function handleNetworkMessage(rawMessage: string): void {
       multiplayerRoomId = message.roomId;
       game.players = [];
       game.activePlayerId = '';
+      chatDuellTeamAssignments = {};
       const link = new URL(window.location.href);
       link.search = '';
       link.hash = '';
@@ -182,7 +317,9 @@ function handleNetworkMessage(rawMessage: string): void {
       break;
     case 'state':
       if (isGuestView) {
+        const previousPhase = sharedGameState?.chatDuell?.phase;
         sharedGameState = message.state as SharedGameState;
+        if (previousPhase === 'initial-buzz' && sharedGameState.chatDuell?.phase === 'initial-answer') playChatDuellBuzzer();
         if (guestBuzzPending && (!sharedGameState.buzzerIsOpen || sharedGameState.buzzedPlayerIds.includes(guestPlayerId ?? ''))) {
           guestBuzzPending = false;
         }
@@ -190,7 +327,15 @@ function handleNetworkMessage(rawMessage: string): void {
       }
       break;
     case 'buzzer-won':
-      if (!isGuestView && game.buzzIn(message.playerId)) {
+      if (!isGuestView && selectedGame === 'chatduell') {
+        const player = game.players.find((item) => item.id === message.playerId);
+        const team = player ? chatDuellTeamAssignments[player.id] : undefined;
+        if (player && team && chatDuellGame.buzz(team, player.name, player.id)) {
+          playChatDuellBuzzer();
+          showToast(`${player.name} aus Team ${team === 'red' ? 'Rot' : 'Blau'} buzzert zuerst!`);
+          syncGameState();
+        }
+      } else if (!isGuestView && game.buzzIn(message.playerId)) {
         showToast(`${game.activePlayer?.name ?? 'Ein Spieler'} war zuerst am Buzzer!`);
         syncGameState();
       }
@@ -260,7 +405,290 @@ function renderBoardSwitcher(): string {
 
 function renderHostTools(): string {
   if (game.currentQuestion) return '';
-  return `<button class="host-tools-toggle" data-action="toggle-host-tools" aria-label="Runden, Teams und Einladungslink" aria-expanded="${hostToolsOpen}" title="Runden, Teams und Einladungslink">☰</button>${hostToolsOpen ? `<aside class="host-tools-panel"><div class="host-tools-heading"><span class="section-kicker">HOST-STEUERUNG</span><button class="icon-button" data-action="toggle-host-tools" aria-label="Menü schließen">×</button></div>${renderBoardSwitcher()}<section class="teams-section"><div class="section-heading"><div><span class="section-kicker">PUNKTESTAND</span><h2>Nächsten Zug wählen</h2></div></div>${renderScoreboard()}</section>${renderInvitePanel()}</aside>` : ''}`;
+  return `<button class="host-tools-toggle" data-action="toggle-host-tools" aria-label="Runden, Teams und Einladungslink" aria-expanded="${hostToolsOpen}" title="Runden, Teams und Einladungslink">☰</button>${hostToolsOpen ? `<aside class="host-tools-panel"><div class="host-tools-heading"><span class="section-kicker">HOST-STEUERUNG</span><button class="icon-button" data-action="toggle-host-tools" aria-label="Menü schließen">×</button></div>${renderBoardSwitcher()}<section class="teams-section"><div class="section-heading"><div><span class="section-kicker">PUNKTESTAND</span><h2>Nächsten Zug wählen</h2></div></div>${renderScoreboard()}</section>${renderInvitePanel()}<button class="mode-switch-button" data-action="back-to-games">Zur Spielauswahl</button></aside>` : ''}`;
+}
+
+function renderGameSelection(): void {
+  if (!app) return;
+  app.innerHTML = `<main class="selection-shell">
+    <header class="topbar"><a class="brand" href="/" aria-label="Quiznacht Startseite"><span class="brand-mark"><span></span><span></span><span></span><span></span></span><span class="brand-name">QUIZ<span>NACHT</span></span></a><span class="game-status"><span class="status-pulse"></span>SPIELMODI</span></header>
+    <section class="selection-intro"><span class="section-kicker">WILLKOMMEN BEI QUIZNACHT</span><h1>Wählt euren <span>Spielmodus</span><span class="title-period">.</span></h1><p>Ein Abend, zwei Spielideen – womit wollt ihr starten?</p></section>
+    <section class="game-mode-grid" aria-label="Spielmodus auswählen">
+      <button class="game-mode-card game-mode-jeopardy" data-action="select-jeopardy">
+        <span class="game-mode-topline"><span class="game-mode-number">01</span><span class="game-mode-status">JETZT SPIELEN</span></span>
+        <span class="game-mode-art jeopardy-art" aria-hidden="true"><span>100</span><span>300</span><span>500</span></span>
+        <span class="game-mode-copy"><strong>JEOPARDY</strong><span>Wissen, Strategie und schnelle Antworten – tretet in mehreren Quizrunden gegeneinander an.</span></span>
+        <span class="game-mode-link">Spiel starten <span aria-hidden="true">↗</span></span>
+      </button>
+      <button class="game-mode-card game-mode-chat" data-action="select-chatduell">
+        <span class="game-mode-topline"><span class="game-mode-number">02</span><span class="game-mode-status">JETZT SPIELEN</span></span>
+        <span class="game-mode-art chat-art" aria-hidden="true"><span>…</span><span>✦</span></span>
+        <span class="game-mode-copy"><strong>CHATDUELL</strong><span>Erratet die beliebtesten Antworten, holt euch die Kontrolle und gewinnt den Steal.</span></span>
+        <span class="game-mode-link">Duell starten <span aria-hidden="true">↗</span></span>
+      </button>
+    </section>
+    <footer class="selection-footer"><span>FINDET EUREN FAVORITEN</span><span>QUIZNACHT <i>·</i> GEMEINSAM SPIELEN</span></footer>
+  </main>`;
+}
+
+function renderChatDuellTeamAssignment(): string {
+  if (!multiplayerRoomId) {
+    return `<section class="invite-panel invite-prompt"><div><strong>Multiplayer-Lobby</strong><span>Erstelle einen Einladungslink, damit die vier Teammitglieder beitreten können.</span></div><button class="invite-button" data-action="create-room">↗ Lobby verbinden</button></section>`;
+  }
+
+  const teams: ChatDuellTeam[] = ['red', 'blue'];
+  const teamCounts = {
+    red: Object.values(chatDuellTeamAssignments).filter((team) => team === 'red').length,
+    blue: Object.values(chatDuellTeamAssignments).filter((team) => team === 'blue').length,
+  };
+  const players = game.players.map((player) => {
+    const assignedTeam = chatDuellTeamAssignments[player.id];
+    const choices = teams.map((team) => `<button class="chatduell-assign-button team-${team} ${assignedTeam === team ? 'is-selected' : ''}" data-action="assign-chatduell-team" data-team="${team}" data-player-id="${escapeHtml(player.id)}" ${assignedTeam !== team && teamCounts[team] >= 2 ? 'disabled' : ''}>${team === 'red' ? 'Rot' : 'Blau'}</button>`).join('');
+    return `<article class="chatduell-player-assignment"><div><strong>${escapeHtml(player.name)}</strong><span>${assignedTeam ? `Team ${assignedTeam === 'red' ? 'Rot' : 'Blau'}` : 'Noch nicht zugeteilt'}</span></div><div class="chatduell-assign-actions">${choices}<button class="chatduell-assign-button" data-action="assign-chatduell-team" data-team="none" data-player-id="${escapeHtml(player.id)}" ${assignedTeam ? '' : 'disabled'}>×</button></div></article>`;
+  }).join('');
+  const emptyState = players || '<p class="chatduell-lobby-empty">Noch keine Mitspielenden – teile den Einladungslink.</p>';
+  const teamCards = teams.map((team) => {
+    const members = game.players.filter((player) => chatDuellTeamAssignments[player.id] === team);
+    return `<article class="chatduell-team-setup team-${team}"><span class="section-kicker">${team === 'red' ? 'TEAM ROT' : 'TEAM BLAU'} · ${members.length}/2</span><strong>${members.length ? members.map((player) => escapeHtml(player.name)).join(' · ') : 'Warte auf Zuteilung'}</strong></article>`;
+  }).join('');
+  const canStart = teamCounts.red === 2 && teamCounts.blue === 2 && chatDuellGame.questions.length > 0;
+
+  return `<section class="chatduell-lobby">
+    <div class="chatduell-lobby-heading"><div><span class="section-kicker">SPIELRAUM ${escapeHtml(multiplayerRoomId)}</span><h2>Teams zuteilen</h2></div><span class="teams-hint">Je zwei Personen pro Team</span></div>
+    <div class="chatduell-invite-row"><input class="invite-link" aria-label="Einladungslink" readonly value="${escapeHtml(inviteUrl)}"><button class="invite-button" data-action="copy-link">Link kopieren</button></div>
+    <div class="chatduell-assignment-grid"><section class="chatduell-player-list"><span class="section-kicker">BEITRETENDE SPIELER · ${game.players.length}</span>${emptyState}</section><div class="chatduell-team-slots">${teamCards}</div></div>
+    <button class="invite-button chatduell-start-button" data-action="start-chatduell-round" ${canStart ? '' : 'disabled'}>Erste Frage starten <span aria-hidden="true">↗</span></button>
+  </section>`;
+}
+
+function renderChatDuellSetup(): string {
+  return `<main class="app-shell board-only chatduell-shell chatduell-setup">
+    <header class="chatduell-topline"><a class="brand" href="/" aria-label="Quiznacht Startseite"><span class="brand-mark"><span></span><span></span><span></span><span></span></span><span class="brand-name">QUIZ<span>NACHT</span></span><span class="brand-divider"></span><span class="brand-mode">CHATDUELL</span></a><button class="host-tools-toggle" data-action="back-to-games" aria-label="Zur Spielauswahl">↶</button></header>
+    ${renderChatDuellTeamAssignment()}
+    <section class="chatduell-custom-editor"><div class="section-heading"><div><span class="section-kicker">FRAGENKATALOG</span><h2>Umfrage hinzufügen</h2></div><span class="teams-hint">${chatDuellGame.questions.length} Fragen · werden nacheinander gespielt</span></div>
+      <form id="chatduell-question-form" class="chatduell-question-form"><label class="chatduell-prompt-input">Frage<input name="prompt" maxlength="180" required placeholder="z. B. Nenne etwas Orangenes."></label>
+        <div class="chatduell-custom-answers">${Array.from({ length: 6 }, (_, index) => `<div class="chatduell-custom-answer"><label>Antwort ${index + 1}<input name="answer-${index + 1}" maxlength="60" required placeholder="Antwort"></label><label>Prozent<input name="points-${index + 1}" type="number" min="1" max="100" step="1" required placeholder="0–100"></label></div>`).join('')}</div>
+        <p class="chatduell-custom-feedback" role="alert"></p><button class="invite-button" type="submit">Frage zum Katalog hinzufügen</button>
+      </form>
+    </section>
+  </main>`;
+}
+
+function renderChatDuellAnswerBoard(
+  question: SharedChatDuellQuestion,
+  revealedAnswerIds: string[],
+  revealedAnswerTeams: Record<string, ChatDuellTeam>,
+): string {
+  if (lastRenderedChatDuellQuestionId !== question.id) {
+    lastRenderedChatDuellQuestionId = question.id;
+    lastRenderedChatDuellAnswerIds = new Set();
+  }
+  const revealed = new Set(revealedAnswerIds);
+  const newlyRevealed = new Set(revealedAnswerIds.filter((answerId) => !lastRenderedChatDuellAnswerIds.has(answerId)));
+  for (const answerId of revealedAnswerIds) lastRenderedChatDuellAnswerIds.add(answerId);
+  const answerSlots = question.answers.map((answer, index) => `<div class="chatduell-answer-slot ${revealed.has(answer.id) ? `is-revealed team-${revealedAnswerTeams[answer.id] ?? 'none'} ${newlyRevealed.has(answer.id) ? 'is-newly-revealed' : ''}` : ''}">
+    <span class="chatduell-answer-rank">${index + 1}</span><strong>${revealed.has(answer.id) ? escapeHtml(answer.text ?? '') : '???'}</strong>${revealed.has(answer.id) ? `<span>${answer.points}%</span>` : ''}
+  </div>`).join('');
+  return `<section class="chatduell-board" aria-label="Antwort-Rangliste">${answerSlots}</section>`;
+}
+
+function renderChatDuellTeamScoreboard(scores: Record<ChatDuellTeam, number>, members: Record<ChatDuellTeam, string[]>): string {
+  return `<section class="chatduell-scoreboard" aria-label="Punktestand">
+    <article class="chatduell-team-score team-red"><span>TEAM ROT</span><strong>${formatPoints(scores.red)}</strong><small>${members.red.map(escapeHtml).join(' · ') || 'Noch nicht zugeteilt'}</small></article>
+    <article class="chatduell-team-score team-blue"><span>TEAM BLAU</span><strong>${formatPoints(scores.blue)}</strong><small>${members.blue.map(escapeHtml).join(' · ') || 'Noch nicht zugeteilt'}</small></article>
+  </section>`;
+}
+
+function chatDuellFocusTeam(state: Pick<SharedChatDuellState, 'phase' | 'activeTeam' | 'controlTeam' | 'stealTeam' | 'firstTeam' | 'roundWinner'>): ChatDuellTeam | null {
+  if (state.phase === 'initial-answer' || state.phase === 'challenge-answer') return state.activeTeam;
+  if (state.phase === 'control') return state.controlTeam;
+  if (state.phase === 'steal') return state.stealTeam;
+  if (state.phase === 'round-over') return state.roundWinner;
+  return null;
+}
+
+function renderChatDuellTeamRail(
+  team: ChatDuellTeam,
+  scores: Record<ChatDuellTeam, number>,
+  members: Record<ChatDuellTeam, string[]>,
+  state: Pick<SharedChatDuellState, 'phase' | 'activeTeam' | 'activePlayerName' | 'controlTeam' | 'stealTeam' | 'firstTeam' | 'roundWinner' | 'strikes'>,
+  focusTeam: ChatDuellTeam | null,
+): string {
+  const isRed = team === 'red';
+  const teamName = isRed ? 'ROT' : 'BLAU';
+  let teamStatus = 'BEREIT';
+  if (state.phase === 'initial-buzz') teamStatus = '⚡ FACE-OFF';
+  else if (state.phase === 'steal') teamStatus = team === state.stealTeam ? 'STEAL-CHANCE' : 'IN CONTROL';
+  else if (team === state.controlTeam || team === state.roundWinner || team === focusTeam) teamStatus = 'IN CONTROL';
+
+  const lives = state.phase === 'steal'
+    ? team === state.stealTeam ? 1 : 0
+    : team === state.controlTeam ? Math.max(0, 3 - state.strikes) : 3;
+  const playerCards = Array.from({ length: 2 }, (_, index) => {
+    const name = members[team][index];
+    if (!name) return `<div class="chatduell-player-card is-empty"><span class="chatduell-player-avatar">+</span><strong>Spieler wartet</strong></div>`;
+    const initials = name.trim().split(/\s+/).slice(0, 2).map((part) => part[0] ?? '').join('').toLocaleUpperCase('de-DE');
+    const isActive = name === state.activePlayerName && focusTeam === team;
+    return `<div class="chatduell-player-card ${isActive ? 'is-active' : ''}"><span class="chatduell-player-avatar">${escapeHtml(initials)}</span><strong>${escapeHtml(name)}</strong>${isActive ? '<small>AM ZUG</small>' : ''}</div>`;
+  }).join('');
+
+  return `<aside class="chatduell-team-rail team-${team} ${focusTeam === team ? 'is-focused' : ''}" aria-label="Team ${teamName}">
+    <section class="chatduell-team-score team-${team} ${focusTeam === team ? 'is-focused' : ''}">
+      <span class="chatduell-team-name">TEAM ${teamName}</span><strong>${formatPoints(scores[team])}<small>PTS</small></strong>
+      <div class="chatduell-team-state"><span>${teamStatus}</span><span class="chatduell-lives"><small>LIVES:</small>${Array.from({ length: 3 }, (_, index) => `<i class="${index < lives ? 'is-alive' : ''}" aria-hidden="true">♥</i>`).join('')}</span></div>
+    </section>
+    <div class="chatduell-team-players">${playerCards}</div>
+  </aside>`;
+}
+
+function renderChatDuellActivePlayer(name: string, team: ChatDuellTeam | null): string {
+  const initials = name.trim().split(/\s+/).slice(0, 2).map((part) => part[0] ?? '').join('').toLocaleUpperCase('de-DE');
+  return `<div class="chatduell-active-player ${team ? `team-${team}` : 'is-waiting'}"><span class="chatduell-active-avatar">${name ? escapeHtml(initials) : '↗'}</span><span><small>${name && team ? `TEAM ${team === 'red' ? 'ROT' : 'BLAU'} · AM ZUG` : 'BUZZER'}</small><strong>${name ? escapeHtml(name) : 'Warte auf den Buzzer'}</strong></span></div>`;
+}
+
+function renderChatDuellRound(): string {
+  const question = chatDuellGame.currentQuestion;
+  if (!question) return renderChatDuellSetup();
+  const teamLabel = (team: ChatDuellTeam | null): string => team === 'red' ? 'Team Rot' : team === 'blue' ? 'Team Blau' : 'Noch offen';
+  const revealedAnswers = new Set(chatDuellGame.revealedAnswerIds);
+  const sharedQuestion: SharedChatDuellQuestion = {
+    id: question.id,
+    prompt: question.prompt,
+    answers: question.answers.map(({ id, text, points }) => ({ id, text, points })),
+  };
+  const answerButtons = question.answers.filter((answer) => !revealedAnswers.has(answer.id)).map((answer) => `<button class="chatduell-answer-choice" data-action="chatduell-answer" data-answer-id="${escapeHtml(answer.id)}">
+    <span>PLATZ ${question.answers.indexOf(answer) + 1}</span><strong>${escapeHtml(answer.text)}</strong><small>${answer.points}%</small>
+  </button>`).join('');
+
+  let turnMessage = '';
+  let controls = '';
+  if (chatDuellGame.phase === 'initial-buzz') {
+    turnMessage = 'Der Buzzer ist offen. Beide Teams können buzzern.';
+  } else if (chatDuellGame.phase === 'initial-answer') {
+    turnMessage = `${chatDuellGame.activePlayerName} aus ${teamLabel(chatDuellGame.activeTeam)} nennt eine Antwort.`;
+    controls = `<div class="chatduell-answer-choices">${answerButtons}<button class="chatduell-miss-button" data-action="chatduell-miss">Nicht auf der Liste</button></div>`;
+  } else if (chatDuellGame.phase === 'challenge-answer') {
+    const firstAnswer = question.answers.find((answer) => answer.id === chatDuellGame.firstAnswerId);
+    turnMessage = firstAnswer
+      ? `${chatDuellGame.activePlayerName} aus ${teamLabel(chatDuellGame.activeTeam)} ist automatisch dran und kann ${firstAnswer.text} (${firstAnswer.points}%) überbieten.`
+      : `${chatDuellGame.activePlayerName} aus ${teamLabel(chatDuellGame.activeTeam)} kann direkt eine Antwort auf der Liste nennen.`;
+    controls = `<div class="chatduell-answer-choices">${answerButtons}<button class="chatduell-miss-button" data-action="chatduell-miss">Nicht auf der Liste</button><button class="chatduell-miss-button" data-action="chatduell-skip-challenge">Team ${chatDuellGame.activeTeam === 'red' ? 'Rot' : 'Blau'} verzichtet</button></div>`;
+  } else if (chatDuellGame.phase === 'control') {
+    turnMessage = `${chatDuellGame.activePlayerName} aus ${teamLabel(chatDuellGame.controlTeam)} hat die Kontrolle. Fehler: ${chatDuellGame.strikes}/3.`;
+    controls = `<div class="chatduell-answer-choices">${answerButtons}<button class="chatduell-miss-button" data-action="chatduell-miss">Nicht auf der Liste · Fehler ${chatDuellGame.strikes + 1}/3</button></div>`;
+  } else if (chatDuellGame.phase === 'steal') {
+    turnMessage = `${chatDuellGame.activePlayerName} aus ${teamLabel(chatDuellGame.stealTeam)} hat einen Steal-Versuch.`;
+    controls = `<div class="chatduell-answer-choices">${answerButtons}<button class="chatduell-miss-button" data-action="chatduell-miss">Steal verfehlt</button></div>`;
+  } else if (chatDuellGame.phase === 'round-over') {
+    const roundPoints = chatDuellRoundPoints(sharedQuestion, chatDuellGame.revealedAnswerIds);
+    turnMessage = chatDuellGame.roundWinner
+      ? `${teamLabel(chatDuellGame.roundWinner)} gewinnt die Runde und erhält ${formatPoints(roundPoints)} Punkte.`
+      : 'Beide Teams verfehlen die Tafel – in dieser Runde gibt es keine Punkte.';
+    const hasNextQuestion = chatDuellGame.questions.some((item) => !chatDuellGame.usedQuestionIds.has(item.id));
+    controls = `<div class="chatduell-round-result ${chatDuellGame.roundWinner ? `team-${chatDuellGame.roundWinner}` : ''}"><strong>${chatDuellGame.roundWinner ? `${teamLabel(chatDuellGame.roundWinner)} gewinnt!` : 'Keine Punkte in dieser Runde'}</strong>${hasNextQuestion ? '<button class="invite-button" data-action="start-chatduell-round">Nächste Frage starten</button>' : '<strong>Alle Fragen gespielt</strong>'}</div>`;
+  }
+
+  const questionNumber = chatDuellGame.usedQuestionIds.size;
+  const viewState: SharedChatDuellState = {
+    phase: chatDuellGame.phase,
+    question: sharedQuestion,
+    teamAssignments: chatDuellTeamAssignments,
+    allowedTeam: null,
+    scores: chatDuellGame.scores,
+    teamMembers: chatDuellGame.teamMembers,
+    activeTeam: chatDuellGame.activeTeam,
+    activePlayerName: chatDuellGame.activePlayerName,
+    activePlayerId: chatDuellGame.activePlayerId,
+    controlTeam: chatDuellGame.controlTeam,
+    stealTeam: chatDuellGame.stealTeam,
+    firstTeam: chatDuellGame.firstTeam,
+    roundWinner: chatDuellGame.roundWinner,
+    strikes: chatDuellGame.strikes,
+    revealedAnswerIds: chatDuellGame.revealedAnswerIds,
+    revealedAnswerTeams: chatDuellGame.revealedAnswerTeams,
+    usedQuestionIds: Array.from(chatDuellGame.usedQuestionIds),
+  };
+  const focusTeam = chatDuellFocusTeam(viewState);
+  return `<main class="app-shell board-only chatduell-shell chatduell-playing team-focus-${focusTeam ?? 'none'}">
+    <header class="chatduell-topline"><span class="chatduell-round-marker">ROUND ${questionNumber}</span><button class="host-tools-toggle" data-action="back-to-games" aria-label="Zur Spielauswahl">↶</button></header>
+    <section class="chatduell-arena">
+      ${renderChatDuellTeamRail('red', chatDuellGame.scores, chatDuellGame.teamMembers, viewState, focusTeam)}
+      <div class="chatduell-center">
+        <section class="chatduell-prompt-card"><h1>${escapeHtml(question.prompt)}</h1></section>
+        <section class="chatduell-board-frame"><h2>ANSWERS</h2>${renderChatDuellAnswerBoard(sharedQuestion, chatDuellGame.revealedAnswerIds, chatDuellGame.revealedAnswerTeams)}</section>
+        ${renderChatDuellActivePlayer(chatDuellGame.activePlayerName, focusTeam)}
+        <section class="chatduell-host-panel"><div class="chatduell-turn-status"><span class="section-kicker">${chatDuellGame.phase === 'round-over' ? 'RUNDE BEENDET' : 'HOST-STEUERUNG'}</span><p role="status">${escapeHtml(turnMessage)}</p></div>${controls}</section>
+      </div>
+      ${renderChatDuellTeamRail('blue', chatDuellGame.scores, chatDuellGame.teamMembers, viewState, focusTeam)}
+    </section>
+  </main>`;
+}
+
+function renderChatDuellGuest(): void {
+  if (!app || !sharedGameState?.chatDuell) return;
+  const state = sharedGameState.chatDuell;
+  const question = state.question;
+  const team = guestPlayerId ? state.teamAssignments[guestPlayerId] : undefined;
+  const canBuzz = Boolean(
+    guestPlayerId && team && sharedGameState.buzzerIsOpen && (!state.allowedTeam || state.allowedTeam === team)
+    && !sharedGameState.buzzedPlayerIds.includes(guestPlayerId) && !guestBuzzPending,
+  );
+  let status = !team ? 'Warte, bis der Host dich einem Team zuteilt.' : 'Warte auf die nächste Aktion.';
+  if (canBuzz) status = 'Der Buzzer ist offen – jetzt buzzern!';
+  else if (sharedGameState.buzzerIsOpen && team && state.allowedTeam && team !== state.allowedTeam) status = 'Das andere Team ist jetzt am Buzzer.';
+  else if (guestBuzzPending) status = 'Buzzer wird gesendet …';
+  else if (guestStatus.startsWith('Zu spät')) status = guestStatus;
+  else if (state.phase === 'initial-answer' || state.phase === 'challenge-answer') status = `${state.activePlayerName} antwortet gerade.`;
+  else if (state.phase === 'control') status = `${state.activePlayerName} aus Team ${state.controlTeam === 'red' ? 'Rot' : 'Blau'} hat die Kontrolle.`;
+  else if (state.phase === 'steal') status = `${state.activePlayerName} versucht den Steal.`;
+  else if (state.phase === 'round-over') {
+    const roundPoints = question ? chatDuellRoundPoints(question, state.revealedAnswerIds) : 0;
+    const winner = state.roundWinner ? `Team ${state.roundWinner === 'red' ? 'Rot' : 'Blau'} gewinnt die Runde und erhält ${formatPoints(roundPoints)} Punkte.` : 'In dieser Runde gibt es keine Punkte.';
+    status = `${winner} Der Host startet gleich die nächste Frage.`;
+  } else if (state.phase === 'initial-buzz') status = 'Beide Teams warten auf den ersten Buzzer.';
+
+  if (!question) {
+    app.innerHTML = `<main class="app-shell board-only chatduell-shell chatduell-guest"><header class="chatduell-topline"><span class="brand"><span class="brand-mark"><span></span><span></span><span></span><span></span></span><span class="brand-name">QUIZ<span>NACHT</span></span><span class="brand-divider"></span><span class="brand-mode">CHATDUELL</span></span></header>${renderChatDuellTeamScoreboard(state.scores, state.teamMembers)}<section class="chatduell-prompt-card"><span class="section-kicker">SPIELLOBBY</span><h1>Warte auf die erste Frage</h1><p>${escapeHtml(team ? `Du spielst in Team ${team === 'red' ? 'Rot' : 'Blau'}.` : status)}</p></section><section class="chatduell-host-panel"><p role="status">${escapeHtml(status)}</p></section></main>`;
+    return;
+  }
+
+  const questionNumber = state.usedQuestionIds.length;
+  const focusTeam = chatDuellFocusTeam(state);
+  const activePlayerName = state.activePlayerName;
+  app.innerHTML = `<main class="app-shell board-only chatduell-shell chatduell-playing chatduell-guest team-focus-${focusTeam ?? 'none'}">
+    <header class="chatduell-topline"><span class="chatduell-round-marker">ROUND ${questionNumber}</span></header>
+    <section class="chatduell-arena">
+      ${renderChatDuellTeamRail('red', state.scores, state.teamMembers, state, focusTeam)}
+      <div class="chatduell-center">
+        <section class="chatduell-prompt-card"><h1>${escapeHtml(question.prompt)}</h1></section>
+        <section class="chatduell-board-frame"><h2>ANSWERS</h2>${renderChatDuellAnswerBoard(question, state.revealedAnswerIds, state.revealedAnswerTeams)}</section>
+        ${renderChatDuellActivePlayer(activePlayerName, focusTeam)}
+        <section class="chatduell-host-panel chatduell-guest-controls"><div class="chatduell-turn-status"><span class="section-kicker">${canBuzz ? 'BUZZER FREIGEGEBEN' : 'SPIELSTATUS'}</span><p role="status">${escapeHtml(status)}</p></div>${canBuzz ? `<button class="player-buzzer chatduell-player-buzzer team-${team}" data-action="player-buzz">BUZZERN<span>${team === 'red' ? 'TEAM ROT' : 'TEAM BLAU'} · JETZT DRÜCKEN</span></button>` : ''}</section>
+      </div>
+      ${renderChatDuellTeamRail('blue', state.scores, state.teamMembers, state, focusTeam)}
+    </section>
+  </main>`;
+}
+
+function renderChatDuell(): void {
+  if (!app) return;
+  if (isGuestView) {
+    renderChatDuellGuest();
+    return;
+  }
+  app.innerHTML = chatDuellGame.phase === 'setup' ? renderChatDuellSetup() : renderChatDuellRound();
+}
+
+function updateChatDuellTeamMembers(): void {
+  const playersForTeam = (team: ChatDuellTeam): SharedPlayer[] => game.players.filter((player) => chatDuellTeamAssignments[player.id] === team);
+  const redPlayers = playersForTeam('red');
+  const bluePlayers = playersForTeam('blue');
+  chatDuellGame.setTeamMembers(
+    redPlayers.map((player) => player.name),
+    bluePlayers.map((player) => player.name),
+    redPlayers.map((player) => player.id),
+    bluePlayers.map((player) => player.id),
+  );
 }
 
 function renderPlayerStrip(players: SharedPlayer[], activePlayerId: string, currentPlayerId: string | null): string {
@@ -397,7 +825,16 @@ function renderQuestionDialog(): string {
 function render(): void {
   if (!app) return;
   if (isGuestView) {
-    renderGuestView();
+    if (sharedGameState?.gameMode === 'chatduell') renderChatDuell();
+    else renderGuestView();
+    return;
+  }
+  if (!selectedGame) {
+    renderGameSelection();
+    return;
+  }
+  if (selectedGame === 'chatduell') {
+    renderChatDuell();
     return;
   }
   app.innerHTML = `<main class="app-shell board-only shared-game-board">
@@ -414,8 +851,59 @@ function onClick(event: MouseEvent): void {
   const target = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-action]') : null;
   if (!target || target.hasAttribute('disabled')) return;
   const action = target.dataset.action;
+  if (action === 'select-chatduell' || selectedGame === 'chatduell' || isGuestView && sharedGameState?.gameMode === 'chatduell') unlockChatDuellAudio();
 
   switch (action) {
+    case 'select-jeopardy':
+      selectedGame = 'jeopardy';
+      break;
+    case 'select-chatduell':
+      selectedGame = 'chatduell';
+      if (!multiplayerRoomId) sendNetworkMessage({ type: 'create-room' });
+      break;
+    case 'back-to-games':
+      selectedGame = null;
+      hostToolsOpen = false;
+      break;
+    case 'start-chatduell-round': {
+      updateChatDuellTeamMembers();
+      if (chatDuellGame.phase === 'setup' && (Object.values(chatDuellTeamAssignments).filter((team) => team === 'red').length !== 2 || Object.values(chatDuellTeamAssignments).filter((team) => team === 'blue').length !== 2)) {
+        showToast('Bitte teile zuerst je zwei Spielende den Teams zu.');
+        return;
+      }
+      chatDuellGame.startNextRound();
+      break;
+    }
+    case 'assign-chatduell-team': {
+      const playerId = target.dataset.playerId ?? '';
+      const nextTeam = target.dataset.team;
+      if (!game.players.some((player) => player.id === playerId) || !['red', 'blue', 'none'].includes(nextTeam ?? '')) break;
+      if (nextTeam === 'none') {
+        delete chatDuellTeamAssignments[playerId];
+      } else {
+        const team = nextTeam as ChatDuellTeam;
+        const teamSize = Object.values(chatDuellTeamAssignments).filter((assignedTeam) => assignedTeam === team && chatDuellTeamAssignments[playerId] !== team).length;
+        if (teamSize >= 2) {
+          showToast('Pro Team können zwei Personen zugeteilt werden.');
+          return;
+        }
+        chatDuellTeamAssignments[playerId] = team;
+      }
+      updateChatDuellTeamMembers();
+      break;
+    }
+    case 'chatduell-answer':
+      chatDuellGame.submitAnswer(target.dataset.answerId ?? null);
+      break;
+    case 'chatduell-miss':
+      chatDuellGame.submitAnswer(null);
+      break;
+    case 'chatduell-skip-challenge':
+      chatDuellGame.skipChallenge();
+      break;
+    case 'chatduell-next-round':
+      chatDuellGame.startNextRound();
+      break;
     case 'toggle-host-tools':
       hostToolsOpen = !hostToolsOpen;
       break;
@@ -438,6 +926,7 @@ function onClick(event: MouseEvent): void {
       }
       break;
     case 'player-buzz':
+      unlockChatDuellAudio();
       guestBuzzPending = true;
       guestStatus = 'Buzzer wird gesendet …';
       sendNetworkMessage({ type: 'buzz' });
@@ -524,8 +1013,28 @@ function onClick(event: MouseEvent): void {
 }
 
 function onSubmit(event: SubmitEvent): void {
-  if (!(event.target instanceof HTMLFormElement) || event.target.id !== 'join-form') return;
+  if (!(event.target instanceof HTMLFormElement)) return;
   event.preventDefault();
+  if (event.target.id === 'chatduell-question-form') {
+    const formData = new FormData(event.target);
+    const answers = Array.from({ length: 6 }, (_, index) => ({
+      text: String(formData.get(`answer-${index + 1}`) ?? ''),
+      points: Number(formData.get(`points-${index + 1}`)),
+    }));
+    const feedback = event.target.querySelector<HTMLParagraphElement>('.chatduell-custom-feedback');
+    if (answers.reduce((total, answer) => total + answer.points, 0) !== 100) {
+      if (feedback) feedback.textContent = 'Die fünf Prozentwerte müssen zusammen genau 100 ergeben.';
+      return;
+    }
+    if (!chatDuellGame.addQuestion(String(formData.get('prompt') ?? ''), answers)) {
+      if (feedback) feedback.textContent = 'Bitte gib sechs unterschiedliche Antworten mit gültigen Prozentwerten ein.';
+      return;
+    }
+    render();
+    return;
+  }
+  if (event.target.id !== 'join-form') return;
+  unlockChatDuellAudio();
   const formData = new FormData(event.target);
   const name = String(formData.get('name') ?? '').trim();
   if (!name || !roomFromUrl) return;

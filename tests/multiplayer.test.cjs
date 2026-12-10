@@ -23,7 +23,7 @@ test('assigns the question before opening the buzzer and keeps the answer privat
   const address = gameServer.server.address();
   const pageResponse = await fetch(`http://127.0.0.1:${address.port}/`);
   assert.equal(pageResponse.status, 200);
-  assert.match(await pageResponse.text(), /Quiznacht — Jeopardy Host/);
+  assert.match(await pageResponse.text(), /Quiznacht — Spielauswahl/);
   const host = new WebSocket(`ws://127.0.0.1:${address.port}/ws`);
   const playerOne = new WebSocket(`ws://127.0.0.1:${address.port}/ws`);
   const playerTwo = new WebSocket(`ws://127.0.0.1:${address.port}/ws`);
@@ -114,4 +114,107 @@ test('assigns the question before opening the buzzer and keeps the answer privat
     state: { ...questionState, activePlayerId: winnerId, buzzerIsOpen: false, canAnswer: true, buzzedPlayerIds: [winnerId], publicAnswerVisible: true },
   }));
   assert.equal((await revealState).state.currentQuestion.answer, 'Paris');
+});
+
+test('only assigned ChatDuell team members can use the buzzer', async (t) => {
+  const gameServer = createGameServer();
+  await new Promise((resolve) => gameServer.server.listen(0, '127.0.0.1', resolve));
+  const address = gameServer.server.address();
+  const host = new WebSocket(`ws://127.0.0.1:${address.port}/ws`);
+  const redPlayer = new WebSocket(`ws://127.0.0.1:${address.port}/ws`);
+  const bluePlayer = new WebSocket(`ws://127.0.0.1:${address.port}/ws`);
+  const unassignedPlayer = new WebSocket(`ws://127.0.0.1:${address.port}/ws`);
+  const sockets = [host, redPlayer, bluePlayer, unassignedPlayer];
+  t.after(async () => {
+    for (const socket of sockets) {
+      if (socket.readyState === WebSocket.OPEN) socket.close();
+    }
+    await new Promise((resolve) => gameServer.webSocketServer.close(resolve));
+    await new Promise((resolve) => gameServer.server.close(resolve));
+  });
+
+  await Promise.all(sockets.map((socket) => new Promise((resolve) => socket.once('open', resolve))));
+  const created = receive(host, 'room-created');
+  host.send(JSON.stringify({ type: 'create-room' }));
+  const { roomId } = await created;
+  const players = [];
+  for (const [socket, name] of [[redPlayer, 'Ada'], [bluePlayer, 'Linus'], [unassignedPlayer, 'Grace']]) {
+    const joined = receive(socket, 'room-joined');
+    socket.send(JSON.stringify({ type: 'join-room', roomId, name }));
+    players.push((await joined).player);
+  }
+
+  const hiddenAnswers = receive(redPlayer, 'state', (message) => message.state.gameMode === 'chatduell');
+  host.send(JSON.stringify({
+    type: 'sync',
+    state: {
+      gameMode: 'chatduell',
+      players,
+      currentQuestion: { id: 'orange', category: 'ChatDuell', points: 100, prompt: 'Nenne etwas Orangenes.' },
+      currentBoard: 1,
+      completedQuestionIds: [],
+      buzzedPlayerIds: [],
+      activePlayerId: '',
+      buzzerIsOpen: true,
+      canAnswer: false,
+      publicAnswerVisible: false,
+      timerDuration: 30,
+      timerRemaining: 30,
+      timerRunning: false,
+      chatDuell: {
+        phase: 'initial-buzz',
+        question: { id: 'orange', prompt: 'Nenne etwas Orangenes.', answers: [{ id: 'orange-answer', text: 'Orange', points: 36 }] },
+        teamAssignments: { [players[0].id]: 'red', [players[1].id]: 'blue' },
+        allowedTeam: null,
+        scores: { red: 0, blue: 0 },
+        teamMembers: { red: ['Ada'], blue: ['Linus'] },
+        activeTeam: null,
+        activePlayerName: '',
+        controlTeam: null,
+        stealTeam: null,
+        firstTeam: null,
+        roundWinner: null,
+        strikes: 0,
+        revealedAnswerIds: [],
+        revealedAnswerTeams: {},
+        usedQuestionIds: ['orange'],
+      },
+    },
+  }));
+  const redState = await hiddenAnswers;
+  assert.equal(Object.hasOwn(redState.state.chatDuell.question.answers[0], 'text'), false);
+
+  const rejected = receive(unassignedPlayer, 'buzz-rejected');
+  unassignedPlayer.send(JSON.stringify({ type: 'buzz' }));
+  await rejected;
+  const won = receive(host, 'buzzer-won');
+  redPlayer.send(JSON.stringify({ type: 'buzz' }));
+  assert.equal((await won).playerId, players[0].id);
+
+  const challengeState = receive(bluePlayer, 'state', (message) => message.state.chatDuell?.phase === 'challenge-answer');
+  const redRejected = receive(redPlayer, 'buzz-rejected');
+  const blueRejected = receive(bluePlayer, 'buzz-rejected');
+  const currentState = gameServer.rooms.get(roomId).state;
+  host.send(JSON.stringify({
+    type: 'sync',
+    state: {
+      ...currentState,
+      buzzerIsOpen: false,
+      buzzedPlayerIds: [],
+      canAnswer: false,
+      chatDuell: {
+        ...currentState.chatDuell,
+        phase: 'challenge-answer',
+        allowedTeam: null,
+        revealedAnswerIds: ['orange-answer'],
+        revealedAnswerTeams: { 'orange-answer': 'red', invalid: 'green' },
+      },
+    },
+  }));
+  const challengeStateMessage = await challengeState;
+  assert.deepEqual({ ...challengeStateMessage.state.chatDuell.revealedAnswerTeams }, { 'orange-answer': 'red' });
+  redPlayer.send(JSON.stringify({ type: 'buzz' }));
+  await redRejected;
+  bluePlayer.send(JSON.stringify({ type: 'buzz' }));
+  await blueRejected;
 });

@@ -145,6 +145,112 @@ button.player-tile { cursor: pointer; }
 .footer-spark { color: #df8cad; font-style: normal; }
 .page-footer > span:last-child { font-size: 8px; font-weight: 800; letter-spacing: 1.2px; }
 .page-footer i { padding: 0 5px; color: #db82a5; font-style: normal; }
+.selection-shell { width: min(1120px, calc(100% - 72px)); min-height: 100svh; display: flex; flex-direction: column; margin: 0 auto; }
+.selection-shell .topbar { flex: 0 0 auto; }
+.selection-intro { padding: clamp(62px, 11vh, 118px) 0 38px; }
+.selection-intro h1 { margin-top: 11px; font-size: clamp(38px, 6vw, 62px); line-height: 1.05; letter-spacing: -2.5px; font-weight: 800; }
+.selection-intro h1 > span:first-child { color: #f18eb1; }
+.selection-intro > p { margin-top: 12px; color: #a3a5b2; font-size: 14px; }
+.game-mode-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.game-mode-card { min-width: 0; min-height: 345px; display: flex; flex-direction: column; align-items: stretch; padding: 21px; border: 1px solid #343443; border-radius: 14px; background: linear-gradient(145deg, #1d2030, #151823); box-shadow: 0 20px 55px #08091036; text-align: left; transition: transform .2s, border-color .2s, box-shadow .2s; }
+.game-mode-jeopardy { cursor: pointer; }
+.game-mode-jeopardy:hover { transform: translateY(-4px); border-color: #b94569; box-shadow: 0 24px 60px #08091055, 0 0 24px #d2577920; }
+.game-mode-topline { display: flex; align-items: center; justify-content: space-between; }
+.game-mode-number { color: #9c97bb; font-family: 'Barlow Condensed', sans-serif; font-size: 15px; font-weight: 800; letter-spacing: 1px; }
+.game-mode-status { padding: 6px 8px; border: 1px solid #49775b; border-radius: 12px; background: #1d3028; color: #a4dfb4; font-size: 8px; font-weight: 800; letter-spacing: 1px; }
+.game-mode-art { position: relative; height: 137px; display: flex; align-items: center; justify-content: center; gap: 12px; margin: 20px 0; overflow: hidden; border: 1px solid #343443; border-radius: 10px; background: radial-gradient(ellipse at 50% 20%, #28203a, #11141d 72%); }
+.jeopardy-art span { min-width: 68px; padding: 16px 8px; border: 1px solid #278bd4; border-radius: 9px; background: linear-gradient(145deg, #285894, #17345a 85%); box-shadow: 0 0 15px #1688df48; color: #f2f7ff; font-family: 'Barlow Condensed', sans-serif; font-size: 24px; font-style: italic; font-weight: 900; text-align: center; text-shadow: 0 2px 3px #070d18; transform: rotate(-5deg); }
+.jeopardy-art span:nth-child(2) { transform: translateY(-9px); }
+.jeopardy-art span:nth-child(3) { transform: rotate(5deg); }
+.chat-art span:first-child { color: #b9b0ff; font-family: 'Barlow Condensed', sans-serif; font-size: 82px; font-weight: 800; line-height: .8; }
+.chat-art span:last-child { position: absolute; top: 24px; right: 28%; color: #f18eb1; font-size: 24px; }
+.game-mode-copy { display: flex; flex-direction: column; gap: 8px; }
+.game-mode-copy > strong { color: #f5f2f8; font-family: 'Barlow Condensed', sans-serif; font-size: 25px; font-weight: 900; letter-spacing: .8px; }
+.game-mode-copy > strong small { color: #a7a3b2; font-family: 'DM Sans', sans-serif; font-size: 10px; letter-spacing: 1px; }
+.game-mode-copy > span { max-width: 430px; color: #a3a5b2; font-size: 11px; line-height: 1.6; }
+.game-mode-link { display: flex; align-items: center; justify-content: space-between; margin-top: auto; padding-top: 22px; color: #f0a2bd; font-size: 11px; font-weight: 800; }
+.game-mode-link > span { font-size: 17px; }
+.game-mode-chat { border-color: #2e303d; background: linear-gradient(145deg, #191b27, #141620); }
+.game-mode-chat .game-mode-status { border-color: #51463b; background: #29241f; color: #d7b78f; }
+.game-mode-chat .game-mode-link { color: #a4a0b0; }
+.game-mode-card.is-unavailable { opacity: .76; cursor: not-allowed; }
+.selection-footer { display: flex; justify-content: space-between; gap: 10px; margin-top: auto; padding: 24px 3px 20px; color: #777a89; font-size: 8px; font-weight: 800; letter-spacing: 1.1px; }
+.selection-footer i { padding: 0 5px; color: #db82a5; font-style: normal; }
+.mode-switch-button { width: 100%; margin-top: 12px; padding: 10px 12px; border: 1px solid #51445a; border-radius: 7px; background: #24202f; color: #e4c6d4; font-size: 10px; font-weight: 700; cursor: pointer; }
+.mode-switch-button:hover { border-color: #d25779; background: #302333; }
+.chatduell-shell { width: min(1120px, calc(100% - 72px)); min-height: 100svh; margin: 0 auto; padding-bottom: 30px; }
+.chatduell-shell .topbar { gap: 16px; }
+.chatduell-shell .chatduell-back { width: auto; margin: 0; }
+.chatduell-setup .selection-intro { padding-top: clamp(42px, 8vh, 78px); }
+.chatduell-team-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.chatduell-team-setup { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 18px; border: 1px solid #744052; border-radius: 11px; background: linear-gradient(145deg, #281d2a, #191923); }
+.chatduell-team-setup > div { grid-column: 1 / -1; }
+.chatduell-team-setup h2 { margin-top: 4px; font-size: 17px; }
+.chatduell-team-setup label { display: flex; flex-direction: column; gap: 6px; color: #aaa5b4; font-size: 9px; font-weight: 700; }
+.chatduell-team-setup input { min-width: 0; padding: 10px; border: 1px solid #423443; border-radius: 6px; outline: 0; background: #12131d; color: #f5f4f8; font: inherit; font-size: 11px; }
+.chatduell-team-setup input:focus { border-color: #d67595; }
+.chatduell-team-blue { border-color: #344d75; background: linear-gradient(145deg, #1d2735, #171923); }
+.chatduell-team-blue input:focus { border-color: #6ea8ed; }
+.chatduell-custom-editor { margin-top: 20px; padding: 18px; border: 1px solid #343443; border-radius: 10px; background: #171923; }
+.chatduell-question-form { display: grid; gap: 12px; margin-top: 13px; }
+.chatduell-question-form label { display: flex; flex-direction: column; gap: 6px; color: #aaa5b4; font-size: 9px; font-weight: 700; }
+.chatduell-question-form input { min-width: 0; padding: 9px 10px; border: 1px solid #393b4a; border-radius: 6px; outline: 0; background: #10131c; color: #f5f4f8; font: inherit; font-size: 10px; }
+.chatduell-question-form input:focus { border-color: #d67595; }
+.chatduell-prompt-input input { width: 100%; }
+.chatduell-custom-answers { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.chatduell-custom-answer { display: grid; gap: 7px; }
+.chatduell-custom-feedback { min-height: 14px; color: #f0a2bd; font-size: 10px; }
+.chatduell-question-form .invite-button { justify-self: start; }
+.chatduell-question-section { margin-top: 30px; }
+.chatduell-question-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; margin-top: 14px; }
+.chatduell-question-card { min-height: 120px; display: flex; flex-direction: column; align-items: flex-start; gap: 9px; padding: 16px; border: 1px solid #343443; border-radius: 10px; background: linear-gradient(145deg, #1d2030, #151823); text-align: left; cursor: pointer; transition: border-color .2s, transform .2s, background .2s; }
+.chatduell-question-card:hover:not(:disabled) { transform: translateY(-2px); border-color: #c65a7c; background: #24202f; }
+.chatduell-question-card:disabled { opacity: .48; cursor: not-allowed; }
+.chatduell-question-label { color: #e9a1ba; font-size: 8px; font-weight: 800; letter-spacing: 1.2px; }
+.chatduell-question-card > strong { color: #f3eff6; font-size: 13px; }
+.chatduell-question-meta { margin-top: auto; color: #999bab; font-size: 9px; }
+.chatduell-question-meta i { padding: 0 4px; color: #dc83a3; font-style: normal; }
+.chatduell-playing { display: flex; flex-direction: column; }
+.chatduell-scoreboard { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 20px; }
+.chatduell-team-score { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 5px 12px; padding: 14px 17px; border: 1px solid #8a3853; border-radius: 10px; background: linear-gradient(115deg, #3b202f, #241a26); }
+.chatduell-team-score > span { color: #f19ab4; font-size: 9px; font-weight: 900; letter-spacing: 1.3px; }
+.chatduell-team-score > strong { grid-column: 2; grid-row: 1 / span 2; color: #fff3f7; font-size: 28px; }
+.chatduell-team-score > small { color: #c1aab2; font-size: 9px; }
+.chatduell-team-score.team-blue { border-color: #365e90; background: linear-gradient(115deg, #1c3049, #191f2a); }
+.chatduell-team-score.team-blue > span { color: #9dc8ff; }
+.chatduell-team-score.team-blue > small { color: #a4b8ce; }
+.chatduell-prompt-card { margin-top: 16px; padding: 21px; border: 1px solid #343443; border-radius: 11px; background: radial-gradient(ellipse at 50% 0, #28203a, #171923 78%); text-align: center; }
+.chatduell-prompt-card h1 { margin-top: 9px; color: #f5f2f8; font-size: clamp(24px, 4vw, 36px); letter-spacing: -.8px; }
+.chatduell-prompt-card p { margin-top: 8px; color: #a3a5b2; font-size: 11px; }
+.chatduell-board { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
+.chatduell-answer-slot { min-width: 0; min-height: 84px; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 4px 9px; padding: 10px; border: 1px solid #333542; border-radius: 8px; background: #171a25; }
+.chatduell-answer-rank { width: 22px; height: 22px; display: grid; grid-row: 1 / span 2; place-items: center; border-radius: 6px; background: #292943; color: #b7adff; font-family: 'Barlow Condensed', sans-serif; font-size: 13px; font-weight: 800; }
+.chatduell-answer-slot > strong { overflow: hidden; color: #777a89; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+.chatduell-answer-slot > span:last-child { color: #777a89; font-size: 9px; }
+.chatduell-answer-slot.is-revealed { border-color: #536c63; background: linear-gradient(130deg, #1f302c, #191d25); }
+.chatduell-answer-slot.is-revealed > strong { color: #edf4ef; }
+.chatduell-answer-slot.is-revealed > span:last-child { color: #9fe0b0; font-weight: 800; }
+.chatduell-answer-slot.is-revealed .chatduell-answer-rank { background: #28523a; color: #b8efc5; }
+.chatduell-host-panel { margin-top: 14px; padding: 16px; border: 1px solid #393445; border-radius: 10px; background: linear-gradient(145deg, #1d1b28, #171923); }
+.chatduell-turn-status { margin-bottom: 13px; }
+.chatduell-turn-status p { margin-top: 6px; color: #eee9f2; font-size: 12px; line-height: 1.5; }
+.chatduell-buzz-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.chatduell-buzz-button { min-height: 64px; padding: 12px; border: 1px solid #9a3e5b; border-radius: 8px; background: linear-gradient(145deg, #72283f, #4a1f33); color: #fff4f7; font-size: 12px; font-weight: 900; cursor: pointer; }
+.chatduell-buzz-button.team-blue { border-color: #3d75b6; background: linear-gradient(145deg, #235c99, #1b3d66); }
+.chatduell-buzz-button:hover { filter: brightness(1.15); }
+.chatduell-buzz-button span { display: block; margin-top: 5px; color: #e5c4ce; font-size: 8px; font-weight: 600; }
+.chatduell-buzz-button.team-blue span { color: #c2d9f4; }
+.chatduell-answer-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.chatduell-answer-choice { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 5px; padding: 10px 12px; border: 1px solid #3a3b4b; border-radius: 7px; background: #202230; text-align: left; cursor: pointer; }
+.chatduell-answer-choice:hover { border-color: #b15a7a; background: #2a2433; }
+.chatduell-answer-choice > span { grid-column: 1 / -1; color: #a9a2c2; font-size: 7px; font-weight: 800; letter-spacing: 1px; }
+.chatduell-answer-choice > strong { color: #f1edf5; font-size: 11px; }
+.chatduell-answer-choice > small { color: #9fe0b0; font-size: 10px; font-weight: 800; }
+.chatduell-miss-button { grid-column: 1 / -1; min-height: 37px; border: 1px solid #75505a; border-radius: 7px; background: #32242d; color: #e8bbc9; font-size: 10px; font-weight: 700; cursor: pointer; }
+.chatduell-miss-button:hover { border-color: #d17a96; background: #3d2933; }
+.chatduell-round-result { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: #d3cddd; font-size: 12px; }
+.chatduell-round-result.team-red { color: #f19ab4; }
+.chatduell-round-result.team-blue { color: #9dc8ff; }
 
 .dialog-backdrop { position: fixed; z-index: 5; inset: 0; display: grid; place-items: center; padding: 20px; overflow-y: auto; background: #080910cf; backdrop-filter: blur(7px); }
 .dialog-backdrop.is-entering { animation: fade-in .18s ease-out; }
@@ -262,6 +368,34 @@ button.player-tile { cursor: pointer; }
 .guest-reveal span { font-size: 9px; font-weight: 800; letter-spacing: 1.4px; }
 .guest-reveal strong { color: #f2eaf5; font-size: 22px; }
 @media (max-width: 650px) {
+  .selection-shell { width: calc(100% - 32px); }
+  .selection-intro { padding: 56px 0 26px; }
+  .selection-intro h1 { font-size: clamp(36px, 10vw, 48px); letter-spacing: -1.8px; }
+  .selection-intro > p { font-size: 12px; }
+  .game-mode-grid { grid-template-columns: 1fr; gap: 12px; }
+  .game-mode-card { min-height: 305px; padding: 16px; }
+  .game-mode-art { height: 105px; margin: 15px 0; }
+  .jeopardy-art span { min-width: 56px; padding: 12px 6px; font-size: 20px; }
+  .selection-footer { align-items: flex-start; flex-direction: column; }
+  .chatduell-shell { width: calc(100% - 32px); }
+  .chatduell-shell .topbar { height: 67px; }
+  .chatduell-team-grid, .chatduell-question-grid { grid-template-columns: 1fr; }
+  .chatduell-team-setup { padding: 13px; }
+  .chatduell-custom-editor { padding: 13px; }
+  .chatduell-custom-answers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .chatduell-custom-answer:last-child { grid-column: 1 / -1; }
+  .chatduell-question-section { margin-top: 23px; }
+  .chatduell-scoreboard { gap: 7px; }
+  .chatduell-team-score { gap: 4px 6px; padding: 11px; }
+  .chatduell-team-score > strong { font-size: 22px; }
+  .chatduell-team-score > small { font-size: 7px; }
+  .chatduell-prompt-card { padding: 17px 12px; }
+  .chatduell-board { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .chatduell-answer-slot:last-child { grid-column: 1 / -1; }
+  .chatduell-host-panel { padding: 12px; }
+  .chatduell-answer-choices { grid-template-columns: 1fr; }
+  .chatduell-buzz-grid { grid-template-columns: 1fr; }
+  .chatduell-round-result { align-items: stretch; flex-direction: column; }
   .invite-panel, .invite-panel.invite-prompt { align-items: stretch; flex-direction: column; }
   .invite-link { width: 100%; }
   .invite-button { min-height: 41px; }
@@ -358,4 +492,253 @@ button.player-tile { cursor: pointer; }
   .wrong-button, .correct-button { flex: 1; justify-content: center; }
   .finish-button { align-self: center; }
   .toast-message { bottom: 100px; max-width: calc(100% - 30px); overflow: hidden; font-size: 9px; text-overflow: ellipsis; }
+}
+
+.app-shell.board-only.chatduell-shell { width: 100%; min-height: 100svh; justify-content: center; gap: clamp(9px, 1.5vh, 17px); padding: clamp(12px, 2vw, 28px); background: repeating-linear-gradient(130deg, #ffffff02 0 1px, transparent 1px 5px), radial-gradient(ellipse at 50% 45%, #151b20 0, #0b0f12 72%); }
+.app-shell.board-only.chatduell-shell.chatduell-setup { justify-content: flex-start; gap: 16px; overflow-y: auto; }
+.chatduell-topline { width: min(100%, 1030px); min-height: 42px; display: flex; align-items: center; justify-content: space-between; margin: 0 auto; }
+.chatduell-topline .brand { gap: 10px; }
+.chatduell-topline .host-tools-toggle { position: static; flex: 0 0 auto; }
+.chatduell-lobby, .chatduell-custom-editor { width: min(100%, 1030px); margin: 0 auto; border: 1px solid #343943; border-radius: 12px; background: linear-gradient(145deg, #1d222b, #12171d); box-shadow: 0 12px 30px #0005; }
+.chatduell-lobby { padding: 18px; }
+.chatduell-lobby-heading, .chatduell-invite-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.chatduell-lobby-heading h2, .chatduell-custom-editor h2 { margin-top: 4px; color: #f0edf5; font-size: 18px; }
+.chatduell-invite-row { margin-top: 13px; }
+.chatduell-invite-row .invite-link { min-width: 0; flex: 1; }
+.chatduell-assignment-grid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(240px, 1fr); gap: 12px; margin-top: 15px; }
+.chatduell-player-list, .chatduell-team-setup { min-width: 0; padding: 12px; border: 1px solid #353a44; border-radius: 9px; background: #11161c; }
+.chatduell-player-assignment { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 0; border-bottom: 1px solid #ffffff12; }
+.chatduell-player-assignment:last-child { border-bottom: 0; }
+.chatduell-player-assignment > div:first-child { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.chatduell-player-assignment strong { overflow: hidden; color: #f2f1f5; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+.chatduell-player-assignment span, .chatduell-lobby-empty { color: #9298a5; font-size: 9px; }
+.chatduell-assign-actions { display: flex; flex: 0 0 auto; gap: 5px; }
+.chatduell-assign-button { min-width: 38px; min-height: 30px; padding: 4px 8px; border: 1px solid #424852; border-radius: 5px; background: #1b2028; color: #bcc1ca; font-size: 9px; font-weight: 800; cursor: pointer; }
+.chatduell-assign-button.team-red { border-color: #9c3148; color: #f1a0b4; }
+.chatduell-assign-button.team-blue { border-color: #286ca6; color: #9dcfff; }
+.chatduell-assign-button.is-selected.team-red { background: linear-gradient(145deg, #c2083d, #8b002b); color: #fff; }
+.chatduell-assign-button.is-selected.team-blue { background: linear-gradient(145deg, #285894, #17345a); color: #fff; }
+.chatduell-assign-button:disabled { opacity: .4; cursor: not-allowed; }
+.chatduell-team-slots { display: grid; gap: 8px; }
+.chatduell-team-setup { display: flex; flex-direction: column; justify-content: center; gap: 8px; padding: 12px; }
+.chatduell-team-setup > strong { color: #e3e5ea; font-size: 10px; line-height: 1.5; }
+.chatduell-team-setup.team-red { border-color: #803347; background: linear-gradient(140deg, #35202a, #17181d); }
+.chatduell-team-setup.team-blue { border-color: #315a82; background: linear-gradient(140deg, #1d2b3b, #17191e); }
+.chatduell-start-button { width: 100%; margin-top: 13px; }
+.chatduell-start-button:disabled { opacity: .48; cursor: not-allowed; }
+.chatduell-custom-editor { padding: 15px 18px; }
+.chatduell-custom-editor .section-heading { align-items: center; }
+.chatduell-custom-editor .section-heading h2 { font-size: 15px; }
+.chatduell-custom-editor .teams-hint { max-width: 260px; text-align: right; }
+.chatduell-question-form { gap: 10px; }
+.chatduell-question-form label { color: #afb4bd; }
+.chatduell-question-form input { border-color: #39434f; background: #0e1319; }
+.chatduell-question-form input:focus { border-color: #3d94d3; }
+.chatduell-custom-feedback { color: #f19ab4; }
+.app-shell.board-only.chatduell-shell .chatduell-scoreboard { width: min(100%, calc((100svh - 230px) * 4.3)); margin-inline: auto; }
+.chatduell-team-score { border: 2px solid #e13e55; border-radius: 12px; background: radial-gradient(ellipse at 50% 36%, #ffffff12, transparent 65%), linear-gradient(145deg, #37333a, #191b20 80%); box-shadow: 0 0 14px #e13e5524; }
+.chatduell-team-score.team-red { border-color: #e13e55; }
+.chatduell-team-score.team-blue { border-color: #168de8; background: radial-gradient(ellipse at 50% 36%, #ffffff12, transparent 65%), linear-gradient(145deg, #30363f, #191b20 80%); }
+.chatduell-team-score > span { color: #ff9aaf; }
+.chatduell-team-score.team-blue > span { color: #9bd0ff; }
+.chatduell-team-score > strong { color: #fff; font-family: 'Barlow Condensed', sans-serif; font-size: clamp(25px, 4vh, 42px); }
+.chatduell-team-score > small { color: #c1c3ca; }
+.chatduell-prompt-card { width: min(100%, calc((100svh - 230px) * 4.3)); margin: 0 auto; padding: clamp(16px, 2.4vh, 26px); border: 2px solid #247bb4; border-radius: 14px; background: linear-gradient(145deg, #1d3550, #142338 72%); box-shadow: 0 0 26px #1688df20; }
+.chatduell-prompt-card h1 { color: #f7f8fb; font-size: clamp(22px, 3.2vw, 36px); }
+.chatduell-prompt-card > p { color: #bac6d3; }
+.chatduell-shell .section-kicker { color: #a4b8cb; }
+.chatduell-shell .chatduell-board { width: min(100%, calc((100svh - 230px) * 4.3)); grid-template-columns: repeat(5, minmax(0, 1fr)); margin: 0 auto; }
+.chatduell-answer-slot { min-height: clamp(58px, 10vh, 100px); border: 1px solid #278bd4; border-radius: 10px; background: linear-gradient(145deg, #285894, #17345a 85%); box-shadow: inset 0 1px #ffffff1a, 0 0 10px #1688df35; }
+.chatduell-answer-rank { width: 25px; height: 25px; border: 1px solid #ffffff35; border-radius: 50%; background: #102b4b; color: #d3e8ff; }
+.chatduell-answer-slot > strong { color: #c7d7e8; font-size: clamp(10px, 1.1vw, 14px); }
+.chatduell-answer-slot > span:last-child { color: #b8d7f0; }
+.chatduell-answer-slot.is-revealed { border-color: #e13e55; background: linear-gradient(145deg, #c2083d, #8b002b 68%, #65001f); }
+.chatduell-answer-slot.is-revealed > strong, .chatduell-answer-slot.is-revealed > span:last-child { color: #fff7fa; }
+.chatduell-answer-slot.is-revealed .chatduell-answer-rank { border-color: #ffffff50; background: #65001f; color: #fff; }
+.chatduell-host-panel { width: min(100%, calc((100svh - 230px) * 4.3)); margin: 0 auto; border-color: #247bb4; background: linear-gradient(145deg, #1d3550, #142338 72%); }
+.chatduell-turn-status p { color: #f0f3f8; }
+.chatduell-answer-choice { border-color: #278bd4; background: linear-gradient(145deg, #285894, #17345a 85%); }
+.chatduell-answer-choice:hover { border-color: #80bfff; background: #285894; }
+.chatduell-answer-choice > span { color: #c1d9f0; }
+.chatduell-answer-choice > strong { color: #fff; }
+.chatduell-answer-choice > small { color: #fff; }
+.chatduell-miss-button { border-color: #a93451; background: linear-gradient(145deg, #7a1731, #4a1425); color: #ffeaf0; }
+.chatduell-miss-button:hover { border-color: #ff849f; background: #8b002b; }
+.chatduell-round-result.team-red { color: #ff9aaf; }
+.chatduell-round-result.team-blue { color: #9bd0ff; }
+.chatduell-guest-controls { display: flex; align-items: center; justify-content: space-between; gap: 15px; }
+.chatduell-guest-controls .chatduell-turn-status { margin: 0; }
+.player-buzzer.chatduell-player-buzzer { width: min(250px, 42%); min-height: 74px; margin: 0; border-radius: 12px; font-size: 17px; }
+.player-buzzer.chatduell-player-buzzer.team-red { border-color: #f278a5; background: radial-gradient(circle at 50% 30%, #ef84aa, #b83e70); box-shadow: 0 6px 0 #742649, 0 12px 28px #de4b8633; }
+.player-buzzer.chatduell-player-buzzer.team-blue { border-color: #63b5ff; background: radial-gradient(circle at 50% 30%, #65b4ff, #2367a6); box-shadow: 0 6px 0 #173c66, 0 12px 28px #1688df33; }
+.chatduell-guest .chatduell-topline { min-height: 32px; }
+
+@media (max-width: 650px) {
+  .app-shell.board-only.chatduell-shell { padding: 10px; }
+  .app-shell.board-only.chatduell-shell.chatduell-setup { justify-content: flex-start; }
+  .chatduell-assignment-grid { grid-template-columns: 1fr; }
+  .chatduell-invite-row, .chatduell-lobby-heading { align-items: stretch; flex-direction: column; }
+  .chatduell-invite-row .invite-button { width: 100%; }
+  .chatduell-lobby { padding: 12px; }
+  .chatduell-scoreboard, .app-shell.board-only.chatduell-shell .chatduell-scoreboard { width: 100%; }
+  .chatduell-team-score { padding: 10px; }
+  .chatduell-team-score > strong { font-size: 22px; }
+  .chatduell-team-score > small { font-size: 7px; }
+  .chatduell-prompt-card, .app-shell.board-only.chatduell-shell .chatduell-prompt-card { width: 100%; padding: 15px 12px; }
+  .chatduell-shell .chatduell-board { width: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+  .chatduell-answer-slot { min-height: 66px; padding: 8px; }
+  .chatduell-answer-slot:last-child { grid-column: 1 / -1; }
+  .chatduell-host-panel { width: 100%; padding: 11px; }
+  .chatduell-guest-controls { align-items: stretch; flex-direction: column; }
+  .player-buzzer.chatduell-player-buzzer { width: 100%; }
+  .chatduell-custom-editor { padding: 13px; }
+  .chatduell-custom-editor .section-heading { align-items: flex-start; flex-direction: column; gap: 7px; }
+  .chatduell-custom-editor .teams-hint { text-align: left; }
+  .chatduell-custom-answers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .chatduell-custom-answer:last-child { grid-column: 1 / -1; }
+  .chatduell-round-result { align-items: stretch; flex-direction: column; }
+}
+
+.app-shell.board-only.chatduell-shell.chatduell-playing { min-height: 100svh; justify-content: flex-start; gap: 0; padding: 10px clamp(10px, 1.5vw, 22px); overflow: hidden; background: repeating-linear-gradient(130deg, #ffffff02 0 1px, transparent 1px 5px), radial-gradient(ellipse at 50% 50%, #1a1b28 0, #0b0c12 72%); }
+.chatduell-playing .chatduell-topline { width: 100%; min-height: 32px; flex: 0 0 auto; justify-content: center; }
+.chatduell-round-marker { display: inline-flex; min-height: 32px; align-items: center; padding: 0 16px; border: 1px solid #9255d4; border-radius: 11px; background: linear-gradient(145deg, #23152f, #17101e); box-shadow: 0 0 12px #914be944, inset 0 1px #ffffff18; color: #d3b5f7; font-family: 'Barlow Condensed', sans-serif; font-size: 15px; font-weight: 900; letter-spacing: 1.5px; }
+.chatduell-playing .host-tools-toggle { position: absolute; top: 12px; right: 14px; }
+.chatduell-arena { display: grid; width: min(100%, 1600px); min-height: 0; flex: 1 1 auto; grid-template-columns: minmax(165px, .75fr) minmax(0, 1.5fr) minmax(165px, .75fr); align-items: stretch; gap: clamp(9px, 1.3vw, 18px); margin: 8px auto 0; }
+.chatduell-center { min-width: 0; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: clamp(8px, 1.2vh, 14px); }
+.chatduell-team-rail { min-width: 0; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 10px; padding: 6px; border: 1px solid #4a3471; border-radius: 11px; background: linear-gradient(145deg, #11101a, #171722 78%); box-shadow: inset 0 1px #ffffff0c, 0 4px 14px #0005; }
+.chatduell-team-score { min-height: 112px; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 5px 9px; margin: 0; padding: 7px; border: 1px solid #a7253b; border-radius: 9px; background: linear-gradient(145deg, #21161b, #15141a); box-shadow: none; }
+.chatduell-team-score.team-red { border-color: #9d283c; }
+.chatduell-team-score.team-blue { border-color: #2660a3; background: linear-gradient(145deg, #141c2b, #15141a); }
+.chatduell-team-score.is-focused { box-shadow: 0 0 16px currentColor; }
+.chatduell-team-name { grid-column: 1 / -1; display: grid; min-height: 37px; place-items: center; border-radius: 7px; background: linear-gradient(100deg, #a90c16, #720e16); color: #f7d8db; font-family: 'Barlow Condensed', sans-serif; font-size: clamp(12px, 1.25vw, 17px); font-weight: 900; letter-spacing: 1px; }
+.team-blue .chatduell-team-name { background: linear-gradient(100deg, #1d4f9d, #142c5c); color: #d8e6ff; }
+.chatduell-team-score > strong { grid-column: 1 / -1; grid-row: auto; color: #fff; font-family: 'Barlow Condensed', sans-serif; font-size: clamp(26px, 3.2vw, 40px); line-height: .85; text-align: center; }
+.chatduell-team-score > strong small { margin-left: 4px; color: #d4ae62; font-size: 11px; }
+.chatduell-team-state { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 5px; min-height: 27px; padding: 0 6px; border: 1px solid #513c68; border-radius: 6px; background: #17141e; }
+.chatduell-team-state > span:first-child { padding: 4px 7px; border-radius: 12px; background: #ad7416; color: #160f09; font-size: clamp(7px, .72vw, 9px); font-weight: 900; white-space: nowrap; }
+.team-blue .chatduell-team-state > span:first-child { background: #2464a7; color: #edf5ff; }
+.chatduell-team-score.is-focused .chatduell-team-state > span:first-child { background: #159357; color: #e8fff3; }
+.team-red.is-focused .chatduell-team-state > span:first-child { background: #ae2137; color: #fff0f2; }
+.chatduell-team-state .chatduell-lives { display: inline-flex; align-items: center; gap: 3px; color: #ed5164; }
+.chatduell-lives small { margin-right: 2px; color: #9c9ba8; font-size: 7px; font-weight: 800; }
+.chatduell-lives i { color: #45414b; font-size: 12px; font-style: normal; }
+.chatduell-lives i.is-alive { color: #e44b5c; text-shadow: 0 0 6px #ec3e5b77; }
+.chatduell-team-players { min-height: 0; display: grid; grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 9px; }
+.chatduell-player-card { position: relative; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; overflow: hidden; padding: 14px 8px 38px; border: 2px solid #b52e42; border-radius: 9px; background: radial-gradient(ellipse at 50% 35%, #ffffff12, transparent 68%), linear-gradient(145deg, #3b3033, #17151b 82%); box-shadow: inset 0 1px #ffffff15; text-align: center; }
+.team-blue .chatduell-player-card { border-color: #2874c2; background: radial-gradient(ellipse at 50% 35%, #ffffff12, transparent 68%), linear-gradient(145deg, #2b3441, #17151b 82%); }
+.chatduell-player-card.is-active { box-shadow: inset 0 0 0 2px #ffffff1a, 0 0 15px currentColor; }
+.chatduell-player-avatar { width: clamp(38px, 5vw, 68px); height: clamp(38px, 5vw, 68px); display: grid; place-items: center; border: 1px solid #ffffff3d; border-radius: 50%; background: #ffffff10; color: #ffffffc9; font-family: 'Barlow Condensed', sans-serif; font-size: clamp(18px, 2.3vw, 30px); font-weight: 900; }
+.chatduell-player-card > strong { position: absolute; right: 7px; bottom: 7px; left: 7px; overflow: hidden; padding: 6px 8px; border: 1px solid #ffffff2c; border-radius: 16px; background: #aa1429e8; color: #fff; font-size: clamp(8px, .85vw, 11px); text-overflow: ellipsis; white-space: nowrap; }
+.team-blue .chatduell-player-card > strong { background: #1456a1e8; }
+.chatduell-player-card > small { position: absolute; top: 7px; right: 8px; padding: 3px 6px; border-radius: 10px; background: #f0c63e; color: #16120a; font-size: 7px; font-weight: 900; }
+.chatduell-player-card.is-empty { border-style: dashed; background: #ffffff04; }
+.chatduell-player-card.is-empty .chatduell-player-avatar { color: #ffffff5a; }
+.chatduell-player-card.is-empty > strong { background: #ffffff0c; color: #a7a4b0; }
+.chatduell-prompt-card { width: 100%; min-height: 73px; display: grid; place-items: center; margin: 0; padding: 13px 15px; border: 2px solid #7041a7; border-radius: 10px; background: linear-gradient(145deg, #1b1824, #101117); box-shadow: 0 0 16px #8040b527; }
+.chatduell-prompt-card h1 { margin: 0; color: #f1edf5; font-size: clamp(15px, 1.5vw, 21px); line-height: 1.25; letter-spacing: 0; text-align: center; text-transform: uppercase; }
+.chatduell-board-frame { min-width: 0; padding: 7px; border: 2px solid #7041a7; border-radius: 10px; background: #111019; box-shadow: 0 0 16px #8040b527; }
+.chatduell-board-frame > h2 { display: grid; min-height: 31px; place-items: center; margin-bottom: 6px; border-radius: 5px; background: linear-gradient(100deg, #6424ae, #292033); color: #e9d8fa; font-family: 'Barlow Condensed', sans-serif; font-size: 14px; letter-spacing: 1px; }
+.chatduell-shell .chatduell-board { width: 100%; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; margin: 0; }
+.chatduell-answer-slot { min-height: clamp(74px, 14vh, 116px); display: flex; flex-direction: column; justify-content: center; gap: 4px; padding: 8px 5px; border: 2px solid #3c2a57; border-radius: 9px; background: linear-gradient(145deg, #1b1824, #15131d); box-shadow: inset 0 1px #ffffff0b; text-align: center; }
+.chatduell-answer-rank { width: 26px; height: 26px; display: grid; flex: 0 0 auto; place-items: center; border: 1px solid #ffffff24; border-radius: 50%; background: radial-gradient(circle at 35% 25%, #b777ef, #6d35ae); color: #f5eaff; font-family: 'Barlow Condensed', sans-serif; font-size: 15px; }
+.chatduell-answer-slot > strong { max-width: 100%; color: #f0edf4; font-size: clamp(10px, 1.15vw, 14px); white-space: normal; }
+.chatduell-answer-slot > span:last-child { color: #d3b5f7; font-size: 10px; font-weight: 900; }
+.chatduell-answer-slot.is-revealed { border-color: #8d5bc8; background: linear-gradient(145deg, #3d2762, #25163e); }
+.chatduell-answer-slot.is-revealed > strong { color: #fff; }
+.chatduell-answer-slot.is-revealed > span:last-child { color: #d8c3f4; }
+.chatduell-active-player { width: fit-content; min-width: min(200px, 80%); min-height: 53px; display: flex; align-items: center; justify-content: center; gap: 10px; align-self: center; padding: 6px 18px; border: 1px solid #7653a6; border-radius: 28px; background: linear-gradient(110deg, #382454, #241a35); box-shadow: 0 0 14px #8444bc38; }
+.chatduell-active-player.team-red { border-color: #e3485b; background: linear-gradient(110deg, #a92237, #62202b); }
+.chatduell-active-player.team-blue { border-color: #52a5f2; background: linear-gradient(110deg, #285eaa, #183d70); }
+.chatduell-active-player.is-waiting { background: #211d28; color: #b7a5c9; }
+.chatduell-active-avatar { width: 32px; height: 32px; display: grid; flex: 0 0 auto; place-items: center; border: 1px solid #ffffff40; border-radius: 50%; background: #ffffff20; font-size: 11px; font-weight: 900; }
+.chatduell-active-player > span:last-child { display: flex; min-width: 0; flex-direction: column; gap: 2px; }
+.chatduell-active-player small { color: #ffffffb3; font-size: 7px; font-weight: 800; letter-spacing: 1px; }
+.chatduell-active-player strong { overflow: hidden; color: #fff; font-family: 'Barlow Condensed', sans-serif; font-size: 15px; text-overflow: ellipsis; white-space: nowrap; }
+.chatduell-host-panel { width: 100%; max-height: min(28vh, 210px); margin: 0; padding: 10px; overflow: auto; border-color: #4a3471; background: linear-gradient(145deg, #1b1824, #111117); }
+.chatduell-turn-status { margin-bottom: 8px; }
+.chatduell-turn-status p { margin-top: 4px; font-size: 10px; }
+.chatduell-answer-choices { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.chatduell-answer-choice { min-width: 0; padding: 7px; }
+.chatduell-answer-choice > strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chatduell-answer-choice > span { font-size: 7px; }
+.chatduell-miss-button { min-height: 31px; }
+.team-focus-red .chatduell-prompt-card, .team-focus-red .chatduell-board-frame { border-color: #9e3b62; box-shadow: 0 0 16px #d13a5b24; }
+.team-focus-blue .chatduell-prompt-card, .team-focus-blue .chatduell-board-frame { border-color: #3974b2; box-shadow: 0 0 16px #278ce326; }
+.team-focus-red .chatduell-board-frame > h2 { background: linear-gradient(100deg, #7d234d, #292033); }
+.team-focus-blue .chatduell-board-frame > h2 { background: linear-gradient(100deg, #23528a, #292033); }
+.team-focus-red .chatduell-answer-slot:not(.is-revealed) { border-color: #563146; }
+.team-focus-blue .chatduell-answer-slot:not(.is-revealed) { border-color: #2f4668; }
+.team-focus-red .chatduell-team-rail.team-red { border-color: #e13e55; box-shadow: 0 0 14px #e13e5526; }
+.team-focus-blue .chatduell-team-rail.team-blue { border-color: #168de8; box-shadow: 0 0 14px #168de826; }
+.team-focus-red .chatduell-team-score.team-red.is-focused, .team-red .chatduell-player-card.is-active { box-shadow: 0 0 14px #e13e5566; }
+.team-focus-blue .chatduell-team-score.team-blue.is-focused, .team-blue .chatduell-player-card.is-active { box-shadow: 0 0 14px #168de866; }
+.chatduell-guest-controls { display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 10px; }
+.chatduell-guest-controls .chatduell-turn-status { margin: 0; }
+.player-buzzer.chatduell-player-buzzer { width: 100%; max-width: none; min-height: 52px; }
+
+@media (max-width: 860px) {
+  .app-shell.board-only.chatduell-shell.chatduell-playing { overflow: auto; }
+  .chatduell-arena { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: 'center center' 'red blue'; }
+  .chatduell-center { grid-area: center; }
+  .chatduell-team-rail.team-red { grid-area: red; }
+  .chatduell-team-rail.team-blue { grid-area: blue; }
+  .chatduell-team-players { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: minmax(100px, 1fr); }
+}
+
+@media (max-width: 520px) {
+  .app-shell.board-only.chatduell-shell.chatduell-playing { padding: 8px; }
+  .chatduell-arena { gap: 8px; margin-top: 7px; }
+  .chatduell-team-rail { gap: 6px; padding: 4px; }
+  .chatduell-team-score { min-height: 91px; padding: 5px; }
+  .chatduell-team-name { min-height: 29px; font-size: 11px; }
+  .chatduell-team-score > strong { font-size: 24px; }
+  .chatduell-team-state { min-height: 23px; padding: 0 3px; }
+  .chatduell-team-state > span:first-child { padding: 3px 4px; font-size: 6px; }
+  .chatduell-lives small { display: none; }
+  .chatduell-player-card { min-height: 92px; padding: 7px 3px 29px; border-width: 1px; }
+  .chatduell-player-avatar { width: 35px; height: 35px; font-size: 17px; }
+  .chatduell-player-card > strong { right: 3px; bottom: 4px; left: 3px; padding: 4px; font-size: 7px; }
+  .chatduell-prompt-card { min-height: 65px; padding: 10px; }
+  .chatduell-prompt-card h1 { font-size: 14px; }
+  .chatduell-board-frame { padding: 5px; }
+  .chatduell-shell .chatduell-board { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+  .chatduell-answer-slot { min-height: 62px; }
+  .chatduell-answer-rank { width: 21px; height: 21px; font-size: 12px; }
+  .chatduell-answer-slot > strong { font-size: 10px; }
+  .chatduell-answer-slot > span:last-child { font-size: 8px; }
+  .chatduell-active-player { min-height: 45px; }
+  .chatduell-host-panel { max-height: 33vh; padding: 8px; }
+  .chatduell-answer-choices { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .chatduell-round-marker { min-height: 28px; font-size: 13px; }
+  .chatduell-playing .host-tools-toggle { top: 8px; right: 8px; width: 30px; height: 30px; }
+}
+
+.chatduell-team-rail { transition: border-color .25s ease, box-shadow .25s ease; }
+.chatduell-team-score { transition: transform .22s ease, box-shadow .22s ease; }
+.chatduell-team-score.is-focused { transform: translateY(-2px); }
+.chatduell-player-card { transition: border-color .2s ease, transform .2s ease, box-shadow .2s ease; }
+.chatduell-answer-slot { transition: border-color .22s ease, background .22s ease, transform .22s ease; }
+.chatduell-answer-slot.is-newly-revealed { position: relative; z-index: 1; animation: chatduell-answer-pop .4s cubic-bezier(.16, .84, .28, 1) both; }
+.chatduell-answer-slot.is-revealed.team-red { border-color: #e3485b; background: linear-gradient(145deg, #6e263b, #321b2a); }
+.chatduell-answer-slot.is-revealed.team-blue { border-color: #52a5f2; background: linear-gradient(145deg, #234c7d, #17253a); }
+.chatduell-answer-slot.is-revealed.team-red .chatduell-answer-rank { background: radial-gradient(circle at 35% 25%, #f47e87, #a9233b); }
+.chatduell-answer-slot.is-revealed.team-blue .chatduell-answer-rank { background: radial-gradient(circle at 35% 25%, #8ccaff, #2460a3); }
+.chatduell-answer-slot.is-revealed.team-red > span:last-child { color: #ffc2ca; }
+.chatduell-answer-slot.is-revealed.team-blue > span:last-child { color: #bfddff; }
+.chatduell-answer-choice, .chatduell-miss-button { transition: transform .16s ease, filter .16s ease, box-shadow .16s ease; }
+.chatduell-answer-choice:hover, .chatduell-miss-button:hover { transform: translateY(-2px); filter: brightness(1.12); }
+
+@keyframes chatduell-answer-pop {
+  0% { opacity: .8; transform: scale(2.2); }
+  70% { opacity: 1; transform: scale(.82); }
+  100% { transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chatduell-playing *, .chatduell-playing *::before, .chatduell-playing *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+  }
 }
