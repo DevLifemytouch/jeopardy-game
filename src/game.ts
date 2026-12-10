@@ -14,67 +14,450 @@ interface Question {
 }
 
 class JeopardyGame {
-  readonly categories = [
-    'Essen und Trinken',
-    'Geographie',
-    'Mathematik',
-    'Gaming',
-    'Sprichwörter',
-    'Was ist die Frage',
-  ];
+
+  readonly categoriesByBoard: Record<1 | 2, readonly string[]> = {
+    1: [
+      'Kulinarik',
+      'Länder & Orte',
+      'Mathematik',
+      'Gaming-Welten',
+      'Redensarten',
+      'Um die Ecke gedacht',
+    ],
+    2: [
+      'Geschichte',
+      'Wissenschaft',
+      'Kino & Serien',
+      'Musik',
+      'Sport & Rekorde',
+      'Literatur',
+    ],
+  };
+
+  get categories(): readonly string[] {
+    return this.categoriesByBoard[this.currentBoard];
+  }
 
   readonly values = [100, 200, 300, 500];
 
   readonly questions: Question[] = [
-    { id: 'general-100', category: 'Essen und Trinken', points: 100, board: 1, prompt: 'Welche Hülsenfrucht wird zu Tofu verarbeitet?', answer: 'Sojabohnen' },
-    { id: 'general-200', category: 'Essen und Trinken', points: 200, board: 1, prompt: 'Welcher Zucker kommt von Natur aus in Milch vor?', answer: 'Laktose' },
-    { id: 'general-300', category: 'Essen und Trinken', points: 300, board: 1, prompt: 'Welcher Bestandteil sorgt hauptsächlich für den sauren Geschmack von Zitronensaft?', answer: 'Zitronensäure' },
-    { id: 'general-500', category: 'Essen und Trinken', points: 500, board: 1, prompt: 'Was bedeutet bei Nudeln die italienische Bezeichnung „al dente“?', answer: 'Noch bissfest gekocht' },
-    { id: 'kitchen-100', category: 'Geographie', points: 100, board: 1, prompt: 'Welcher Berg ist der höchste Afrikas?', answer: 'Der Kilimandscharo' },
-    { id: 'kitchen-200', category: 'Geographie', points: 200, board: 1, prompt: 'Welche europäische Hauptstadt liegt an der Moldau?', answer: 'Prag' },
-    { id: 'kitchen-300', category: 'Geographie', points: 300, board: 1, prompt: 'Wie heißt die Meerenge zwischen Spanien und Marokko?', answer: 'Die Straße von Gibraltar' },
-    { id: 'kitchen-500', category: 'Geographie', points: 500, board: 1, prompt: 'Welcher Gebirgszug bildet einen großen Teil der Grenze zwischen Frankreich und Spanien?', answer: 'Die Pyrenäen' },
-    { id: 'geography-100', category: 'Mathematik', points: 100, board: 1, prompt: 'Was sind 15 Prozent von 240?', answer: '36' },
-    { id: 'geography-200', category: 'Mathematik', points: 200, board: 1, prompt: 'Ein Dreieck hat Winkel von 50° und 60°. Wie groß ist der dritte Winkel?', answer: '70°' },
-    { id: 'geography-300', category: 'Mathematik', points: 300, board: 1, prompt: 'Welche positive Zahl ist die Quadratwurzel von 196?', answer: '14' },
-    { id: 'geography-500', category: 'Mathematik', points: 500, board: 1, prompt: 'Ein Pullover kostet 80 Euro und wird um 15 Prozent reduziert. Wie viel kostet er danach?', answer: '68 Euro' },
-    { id: 'brands-100', category: 'Gaming', points: 100, board: 1, prompt: 'In welchem Spiel kann man mit Blöcken bauen, craften und gegen den Enderdrachen kämpfen?', answer: 'Minecraft' },
-    { id: 'brands-200', category: 'Gaming', points: 200, board: 1, prompt: 'Welche Firma entwickelt die PlayStation?', answer: 'Sony' },
-    { id: 'brands-300', category: 'Gaming', points: 300, board: 1, prompt: 'In welcher Nintendo-Spielreihe reist Link durch das Königreich Hyrule?', answer: 'The Legend of Zelda' },
-    { id: 'brands-500', category: 'Gaming', points: 500, board: 1, prompt: 'Wie heißt der Hexer, den Spielende in „The Witcher 3“ steuern?', answer: 'Geralt von Riva' },
-    { id: 'flags-100', category: 'Sprichwörter', points: 100, board: 1, prompt: 'Vervollständige das Sprichwort: „Wer rastet, …“', answer: '„… der rostet.“' },
-    { id: 'flags-200', category: 'Sprichwörter', points: 200, board: 1, prompt: 'Vervollständige das Sprichwort: „Übung macht …“', answer: '„… den Meister.“' },
-    { id: 'flags-300', category: 'Sprichwörter', points: 300, board: 1, prompt: 'Welches Sprichwort warnt davor, andere für Fehler zu kritisieren, die man selbst macht?', answer: '„Wer im Glashaus sitzt, soll nicht mit Steinen werfen.“' },
-    { id: 'flags-500', category: 'Sprichwörter', points: 500, board: 1, prompt: 'Vervollständige das Sprichwort: „Stille Wasser sind …“', answer: '„… tief.“' },
-    { id: 'gaming-100', category: 'Was ist die Frage', points: 100, board: 1, prompt: 'Gesuchtes Wort: „Sauerstoff“. Formuliere eine passende Frage.', answer: 'Welches Gas benötigen die meisten Menschen für die Zellatmung?' },
-    { id: 'gaming-200', category: 'Was ist die Frage', points: 200, board: 1, prompt: 'Gesuchtes Wort: „Äquator“. Formuliere eine passende Frage.', answer: 'Wie heißt die gedachte Linie, die die Erde in Nord- und Südhalbkugel teilt?' },
-    { id: 'gaming-300', category: 'Was ist die Frage', points: 300, board: 1, prompt: 'Gesuchtes Wort: „Verdunstung“. Formuliere eine passende Frage.', answer: 'Wie nennt man den Vorgang, bei dem eine Flüssigkeit in den gasförmigen Zustand übergeht?' },
-    { id: 'gaming-500', category: 'Was ist die Frage', points: 500, board: 1, prompt: 'Gesuchtes Wort: „Pythagoras“. Formuliere eine passende Frage.', answer: 'Welcher griechische Mathematiker ist Namensgeber des Satzes über die Seiten eines rechtwinkligen Dreiecks?' },
-    { id: 'general-2-200', category: 'Essen und Trinken', points: 200, board: 2, prompt: 'Welches Vitamin wird auch Ascorbinsäure genannt und steckt besonders in Zitrusfrüchten?', answer: 'Vitamin C' },
-    { id: 'general-2-400', category: 'Essen und Trinken', points: 400, board: 2, prompt: 'Aus welcher Getreideart wird traditionell Couscous hergestellt?', answer: 'Hartweizen' },
-    { id: 'general-2-600', category: 'Essen und Trinken', points: 600, board: 2, prompt: 'Wie heißt der herzhafte Geschmack, der neben süß, sauer, salzig und bitter als fünfte Grundqualität gilt?', answer: 'Umami' },
-    { id: 'general-2-1000', category: 'Essen und Trinken', points: 1000, board: 2, prompt: 'Wie heißt die Reaktion zwischen Aminosäuren und Zucker, die beim Braten Röstaromen und eine braune Farbe erzeugt?', answer: 'Die Maillard-Reaktion' },
-    { id: 'kitchen-2-200', category: 'Geographie', points: 200, board: 2, prompt: 'Wie heißt die Hauptstadt Portugals?', answer: 'Lissabon' },
-    { id: 'kitchen-2-400', category: 'Geographie', points: 400, board: 2, prompt: 'Welche zwei Staaten teilen sich die Karibikinsel Hispaniola?', answer: 'Haiti und die Dominikanische Republik' },
-    { id: 'kitchen-2-600', category: 'Geographie', points: 600, board: 2, prompt: 'Welcher Fluss fließt durch Wien, Bratislava, Budapest und Belgrad?', answer: 'Die Donau' },
-    { id: 'kitchen-2-1000', category: 'Geographie', points: 1000, board: 2, prompt: 'Welcher unabhängige Staat ist vollständig von Südafrika umschlossen?', answer: 'Lesotho' },
-    { id: 'geography-2-200', category: 'Mathematik', points: 200, board: 2, prompt: 'Wie viel Prozent sind drei Achtel?', answer: '37,5 Prozent' },
-    { id: 'geography-2-400', category: 'Mathematik', points: 400, board: 2, prompt: 'Löse die Gleichung: 3x + 5 = 26. Wie groß ist x?', answer: '7' },
-    { id: 'geography-2-600', category: 'Mathematik', points: 600, board: 2, prompt: 'Wie lautet die Formel für die Fläche eines Kreises mit Radius r?', answer: 'A = πr²' },
-    { id: 'geography-2-1000', category: 'Mathematik', points: 1000, board: 2, prompt: 'Welche Lösungen hat die Gleichung x² − 5x + 6 = 0?', answer: 'x = 2 und x = 3' },
-    { id: 'brands-2-200', category: 'Gaming', points: 200, board: 2, prompt: 'Wie heißt Nintendos Konsole mit abnehmbaren Joy-Con-Controllern?', answer: 'Nintendo Switch' },
-    { id: 'brands-2-400', category: 'Gaming', points: 400, board: 2, prompt: 'Wie heißt die fiktive Welt, in der Spiele wie „The Elder Scrolls V: Skyrim“ spielen?', answer: 'Tamriel' },
-    { id: 'brands-2-600', category: 'Gaming', points: 600, board: 2, prompt: 'Wie heißt das Genre, zu dem Spiele wie „Dark Souls“ und „Elden Ring“ zählen?', answer: 'Soulslike' },
-    { id: 'brands-2-1000', category: 'Gaming', points: 1000, board: 2, prompt: 'Welcher japanische Spielehersteller entwickelte „Shadow of the Colossus“ und „The Last Guardian“?', answer: 'Team Ico (bei Sony Interactive Entertainment)' },
-    { id: 'flags-2-200', category: 'Sprichwörter', points: 200, board: 2, prompt: 'Vervollständige das Sprichwort: „Was du heute kannst besorgen, …“', answer: '„… das verschiebe nicht auf morgen.“' },
-    { id: 'flags-2-400', category: 'Sprichwörter', points: 400, board: 2, prompt: 'Vervollständige das Sprichwort: „Der frühe Vogel fängt …“', answer: '„… den Wurm.“' },
-    { id: 'flags-2-600', category: 'Sprichwörter', points: 600, board: 2, prompt: 'Welches Sprichwort rät, einen Erfolg erst zu feiern, wenn er sicher erreicht ist?', answer: '„Man soll den Tag nicht vor dem Abend loben.“' },
-    { id: 'flags-2-1000', category: 'Sprichwörter', points: 1000, board: 2, prompt: 'Vervollständige das Sprichwort: „Was du nicht willst, das man dir tu, …“', answer: '„… das füg auch keinem andern zu.“' },
-    { id: 'gaming-2-200', category: 'Was ist die Frage', points: 200, board: 2, prompt: 'Gesuchtes Wort: „Mittelmeer“. Formuliere eine passende Frage.', answer: 'Wie heißt das Meer zwischen Südeuropa und Nordafrika?' },
-    { id: 'gaming-2-400', category: 'Was ist die Frage', points: 400, board: 2, prompt: 'Gesuchtes Wort: „Inflation“. Formuliere eine passende Frage.', answer: 'Wie nennt man einen anhaltenden allgemeinen Anstieg der Preise?' },
-    { id: 'gaming-2-600', category: 'Was ist die Frage', points: 600, board: 2, prompt: 'Gesuchtes Wort: „Photosynthese“. Formuliere eine passende Frage.', answer: 'Wie heißt der Prozess, bei dem Pflanzen Lichtenergie nutzen, um aus Wasser und Kohlenstoffdioxid Zucker zu bilden?' },
-    { id: 'gaming-2-1000', category: 'Was ist die Frage', points: 1000, board: 2, prompt: 'Gesuchtes Wort: „Isotop“. Formuliere eine passende Frage.', answer: 'Wie nennt man Atome desselben Elements, die sich in der Zahl ihrer Neutronen unterscheiden?' },
+    // =========================
+    // SPIELBRETT 1
+    // =========================
+
+    // KULINARIK
+    {
+      id: 'general-100',
+      category: 'Kulinarik',
+      points: 100,
+      board: 1,
+      prompt: 'Welches Gewürz verleiht einem klassischen Curry häufig seine gelbe Farbe?',
+      answer: 'Kurkuma',
+    },
+    {
+      id: 'general-200',
+      category: 'Kulinarik',
+      points: 200,
+      board: 1,
+      prompt: 'Aus welchem Land stammt das Gericht Paella ursprünglich?',
+      answer: 'Spanien',
+    },
+    {
+      id: 'general-300',
+      category: 'Kulinarik',
+      points: 300,
+      board: 1,
+      prompt: 'Wie nennt man die japanische Zubereitungsart, bei der Lebensmittel in einem leichten Teigmantel frittiert werden?',
+      answer: 'Tempura',
+    },
+    {
+      id: 'general-500',
+      category: 'Kulinarik',
+      points: 500,
+      board: 1,
+      prompt: 'Aus welchem Pflanzenteil wird das Gewürz Safran gewonnen?',
+      answer: 'Aus den Blütennarben des Safrankrokus',
+    },
+
+    // LÄNDER & ORTE
+    {
+      id: 'kitchen-100',
+      category: 'Länder & Orte',
+      points: 100,
+      board: 1,
+      prompt: 'Durch welche europäische Hauptstadt fließt die Seine?',
+      answer: 'Paris',
+    },
+    {
+      id: 'kitchen-200',
+      category: 'Länder & Orte',
+      points: 200,
+      board: 1,
+      prompt: 'Welches Land besitzt die Form eines Stiefels und liegt am Mittelmeer?',
+      answer: 'Italien',
+    },
+    {
+      id: 'kitchen-300',
+      category: 'Länder & Orte',
+      points: 300,
+      board: 1,
+      prompt: 'Wie heißt die größte Insel der Erde, die kein Kontinent ist?',
+      answer: 'Grönland',
+    },
+    {
+      id: 'kitchen-500',
+      category: 'Länder & Orte',
+      points: 500,
+      board: 1,
+      prompt: 'Welcher kleine Staat liegt vollständig innerhalb des Staatsgebiets von Südafrika?',
+      answer: 'Lesotho',
+    },
+
+    // Mathematik
+    {
+      id: 'geography-100',
+      category: 'Mathematik',
+      points: 100,
+      board: 1,
+      prompt: 'Wie viel ist die Hälfte von 250?',
+      answer: '125',
+    },
+    {
+      id: 'geography-200',
+      category: 'Mathematik',
+      points: 200,
+      board: 1,
+      prompt: 'Ein Produkt kostet 80 €. Es wird um 25 % reduziert. Wie viel kostet es danach?',
+      answer: '60 €',
+    },
+    {
+      id: 'geography-300',
+      category: 'Mathematik',
+      points: 300,
+      board: 1,
+      prompt: 'Ein Zug fährt mit 90 km/h. Wie weit kommt er in 40 Minuten?',
+      answer: '60 Kilometer',
+    },
+    {
+      id: 'geography-500',
+      category: 'Mathematik',
+      points: 500,
+      board: 1,
+      prompt: 'Ein fairer sechsseitiger Würfel wird zweimal geworfen. Wie groß ist die Wahrscheinlichkeit, dass die Augensumme genau 7 beträgt?',
+      answer: '1/6 bzw. ungefähr 16,67 %',
+    },
+
+    // GAMING-WELTEN
+    {
+      id: 'brands-100',
+      category: 'Gaming-Welten',
+      points: 100,
+      board: 1,
+      prompt: 'Wie heißt der blaue Igel aus der gleichnamigen Videospielreihe von Sega?',
+      answer: 'Sonic',
+    },
+    {
+      id: 'brands-200',
+      category: 'Gaming-Welten',
+      points: 200,
+      board: 1,
+      prompt: 'Wie heißt die Welt, in der die meisten Abenteuer der Pokémon-Reihe beginnen und die unter anderem aus Städten und Routen besteht?',
+      answer: 'Die Pokémon-Spielwelt / die jeweilige Region',
+    },
+    {
+      id: 'brands-300',
+      category: 'Gaming-Welten',
+      points: 300,
+      board: 1,
+      prompt: 'Wie heißt der Protagonist der Spielreihe „The Legend of Zelda“?',
+      answer: 'Link',
+    },
+    {
+      id: 'brands-500',
+      category: 'Gaming-Welten',
+      points: 500,
+      board: 1,
+      prompt: 'Wie heißt die künstliche Intelligenz, die in der Spielreihe „Portal“ die Testkammern kontrolliert?',
+      answer: 'GLaDOS',
+    },
+
+    // REDENSARTEN
+    {
+      id: 'flags-100',
+      category: 'Redensarten',
+      points: 100,
+      board: 1,
+      prompt: 'Vervollständige: „Morgenstund hat …“',
+      answer: '… Gold im Mund.',
+    },
+    {
+      id: 'flags-200',
+      category: 'Redensarten',
+      points: 200,
+      board: 1,
+      prompt: 'Vervollständige: „Der Apfel fällt nicht weit …“',
+      answer: '… vom Stamm.',
+    },
+    {
+      id: 'flags-300',
+      category: 'Redensarten',
+      points: 300,
+      board: 1,
+      prompt: 'Welches Sprichwort beschreibt, dass man eine Gelegenheit nutzen sollte, solange sie besteht?',
+      answer: '„Man muss das Eisen schmieden, solange es heiß ist.“',
+    },
+    {
+      id: 'flags-500',
+      category: 'Redensarten',
+      points: 500,
+      board: 1,
+      prompt: 'Welches Sprichwort warnt davor, sich zu früh über einen Erfolg zu freuen?',
+      answer: '„Man soll das Fell des Bären nicht verteilen, bevor er erlegt ist.“',
+    },
+
+    // UM DIE ECKE GEDACHT
+    {
+      id: 'gaming-100',
+      category: 'Um die Ecke gedacht',
+      points: 100,
+      board: 1,
+      prompt: 'Gesucht ist ein Wort: Ich habe viele Zähne, kann aber nicht beißen. Was bin ich?',
+      answer: 'Ein Kamm',
+    },
+    {
+      id: 'gaming-200',
+      category: 'Um die Ecke gedacht',
+      points: 200,
+      board: 1,
+      prompt: 'Gesucht ist ein Wort: Ich habe Städte, aber keine Häuser, Wälder, aber keine Bäume und Flüsse, aber kein Wasser. Was bin ich?',
+      answer: 'Eine Landkarte',
+    },
+    {
+      id: 'gaming-300',
+      category: 'Um die Ecke gedacht',
+      points: 300,
+      board: 1,
+      prompt: 'Gesucht ist ein Wort: Je mehr man davon wegnimmt, desto größer wird es. Was ist gemeint?',
+      answer: 'Ein Loch',
+    },
+    {
+      id: 'gaming-500',
+      category: 'Um die Ecke gedacht',
+      points: 500,
+      board: 1,
+      prompt: 'Gesucht ist ein Wort: Es gehört dir, aber andere Menschen benutzen es häufiger als du selbst. Was ist es?',
+      answer: 'Dein Name',
+    },
+
+    // =========================
+    // SPIELBRETT 2
+    // =========================
+
+    // Geschichte
+    {
+      id: 'general-2-200',
+      category: 'Geschichte',
+      points: 200,
+      board: 2,
+      prompt: 'Welches antike Weltreich wurde von Julius Caesar entscheidend geprägt?',
+      answer: 'Das Römische Reich',
+    },
+    {
+      id: 'general-2-400',
+      category: 'Geschichte',
+      points: 400,
+      board: 2,
+      prompt: 'Wie hieß die ägyptische Königin, die mit Julius Caesar und Marcus Antonius verbunden war?',
+      answer: 'Kleopatra VII.',
+    },
+    {
+      id: 'general-2-600',
+      category: 'Geschichte',
+      points: 600,
+      board: 2,
+      prompt: 'In welchem Jahr begann der Erste Weltkrieg?',
+      answer: '1914',
+    },
+    {
+      id: 'general-2-1000',
+      category: 'Geschichte',
+      points: 1000,
+      board: 2,
+      prompt: 'Welcher Friedensschluss beendete 1648 den Dreißigjährigen Krieg und bestand aus zwei getrennten Friedensverträgen?',
+      answer: 'Der Westfälische Frieden',
+    },
+
+    // Wissenschaft
+    {
+      id: 'kitchen-2-200',
+      category: 'Wissenschaft',
+      points: 200,
+      board: 2,
+      prompt: 'Welches chemische Element hat das Symbol „Fe“?',
+      answer: 'Eisen',
+    },
+    {
+      id: 'kitchen-2-400',
+      category: 'Wissenschaft',
+      points: 400,
+      board: 2,
+      prompt: 'Wie nennt man den Vorgang, bei dem Pflanzen mithilfe von Licht aus Wasser und Kohlenstoffdioxid Zucker herstellen?',
+      answer: 'Photosynthese',
+    },
+    {
+      id: 'kitchen-2-600',
+      category: 'Wissenschaft',
+      points: 600,
+      board: 2,
+      prompt: 'Wie nennt man die kleinste Einheit eines chemischen Elements, die noch dessen Eigenschaften besitzt?',
+      answer: 'Atom',
+    },
+    {
+      id: 'kitchen-2-1000',
+      category: 'Wissenschaft',
+      points: 1000,
+      board: 2,
+      prompt: 'Wie heißt das physikalische Prinzip, nach dem in einem abgeschlossenen System Energie weder erzeugt noch vernichtet, sondern nur umgewandelt werden kann?',
+      answer: 'Der Energieerhaltungssatz',
+    },
+
+    // KINO & SERIEN
+    {
+      id: 'geography-2-200',
+      category: 'Kino & Serien',
+      points: 200,
+      board: 2,
+      prompt: 'Wie heißt der Löwe, der im Disney-Film „Der König der Löwen“ die Hauptrolle spielt?',
+      answer: 'Simba',
+    },
+    {
+      id: 'geography-2-400',
+      category: 'Kino & Serien',
+      points: 400,
+      board: 2,
+      prompt: 'Wie heißt die fiktive Stadt, in der Batman als Beschützer auftritt?',
+      answer: 'Gotham City',
+    },
+    {
+      id: 'geography-2-600',
+      category: 'Kino & Serien',
+      points: 600,
+      board: 2,
+      prompt: 'Welcher Regisseur ist für Filme wie „Inception“, „Interstellar“ und „Oppenheimer“ bekannt?',
+      answer: 'Christopher Nolan',
+    },
+    {
+      id: 'geography-2-1000',
+      category: 'Kino & Serien',
+      points: 1000,
+      board: 2,
+      prompt: 'Wie nennt man eine Filmaufnahme, die scheinbar ohne sichtbaren Schnitt aus einer einzigen ununterbrochenen Einstellung besteht?',
+      answer: 'Eine Plansequenz (One-Shot)',
+    },
+
+    // Musik
+    {
+      id: 'brands-2-200',
+      category: 'Musik',
+      points: 200,
+      board: 2,
+      prompt: 'Welches Instrument besitzt normalerweise 88 Tasten?',
+      answer: 'Das Klavier',
+    },
+    {
+      id: 'brands-2-400',
+      category: 'Musik',
+      points: 400,
+      board: 2,
+      prompt: 'Wie nennt man den Abstand zwischen zwei musikalischen Tönen gleicher Tonhöhe, bei dem sich die Frequenz verdoppelt?',
+      answer: 'Oktave',
+    },
+    {
+      id: 'brands-2-600',
+      category: 'Musik',
+      points: 600,
+      board: 2,
+      prompt: 'Welcher Komponist wurde trotz zunehmender Taubheit zu einem der bedeutendsten Musiker der Wiener Klassik?',
+      answer: 'Ludwig van Beethoven',
+    },
+    {
+      id: 'brands-2-1000',
+      category: 'Musik',
+      points: 1000,
+      board: 2,
+      prompt: 'Welcher italienische Komponist schrieb den berühmten Zyklus „Die vier Jahreszeiten“?',
+      answer: 'Antonio Vivaldi',
+    },
+
+    // SPORT & REKORDE
+    {
+      id: 'flags-2-200',
+      category: 'Sport & Rekorde',
+      points: 200,
+      board: 2,
+      prompt: 'Wie viele Ringe befinden sich auf dem olympischen Symbol?',
+      answer: 'Fünf',
+    },
+    {
+      id: 'flags-2-400',
+      category: 'Sport & Rekorde',
+      points: 400,
+      board: 2,
+      prompt: 'In welcher Sportart gibt es die Begriffe Birdie, Eagle und Bogey?',
+      answer: 'Golf',
+    },
+    {
+      id: 'flags-2-600',
+      category: 'Sport & Rekorde',
+      points: 600,
+      board: 2,
+      prompt: 'Wie heißt der berühmte Radwettbewerb, der jährlich durch Frankreich führt und mit einem Gelben Trikot verbunden ist?',
+      answer: 'Die Tour de France',
+    },
+    {
+      id: 'flags-2-1000',
+      category: 'Sport & Rekorde',
+      points: 1000,
+      board: 2,
+      prompt: 'Welche drei Disziplinen gehören zum olympischen Triathlon?',
+      answer: 'Schwimmen, Radfahren und Laufen',
+    },
+
+    // Literatur
+    {
+      id: 'gaming-2-200',
+      category: 'Literatur',
+      points: 200,
+      board: 2,
+      prompt: 'Wie nennt man ein Wort, das vorwärts und rückwärts gelesen gleich bleibt, zum Beispiel „Lagerregal“?',
+      answer: 'Palindrom',
+    },
+    {
+      id: 'gaming-2-400',
+      category: 'Literatur',
+      points: 400,
+      board: 2,
+      prompt: 'Wie nennt man ein Wort, das gleich klingt wie ein anderes, aber eine andere Bedeutung und Schreibweise hat?',
+      answer: 'Homophon',
+    },
+    {
+      id: 'gaming-2-600',
+      category: 'Literatur',
+      points: 600,
+      board: 2,
+      prompt: 'Welcher Schriftsteller erschuf die literarische Figur Sherlock Holmes?',
+      answer: 'Arthur Conan Doyle',
+    },
+    {
+      id: 'gaming-2-1000',
+      category: 'Literatur',
+      points: 1000,
+      board: 2,
+      prompt: 'Wie nennt man eine Gedichtform mit 14 Versen, die traditionell aus zwei Quartetten und zwei Terzetten besteht?',
+      answer: 'Sonett',
+    },
   ];
+
 
   players: Player[] = [
     { id: 'player-1', name: 'Team 1', score: 0 },

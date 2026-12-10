@@ -252,7 +252,7 @@ function renderBoardSwitcher(): string {
     const isSelected = game.currentBoard === board;
     const points = board === 1 ? game.values : game.values.map((value) => value * 2);
     const pointsRange = `${formatPoints(points[0])}–${formatPoints(points[points.length - 1])} Punkte`;
-    const description = board === 1 ? 'Anspruchsvolle Fragen' : 'Schwerere Fragen · doppelte Werte';
+    const description = board === 1 ? 'Ausgewogene Fragen' : 'Neue Kategorien · doppelte Werte';
     return `<button class="round-option ${isSelected ? 'is-selected' : ''}" data-action="select-board" data-board="${board}" ${isSelected || game.currentQuestion ? 'disabled' : ''} aria-pressed="${isSelected}"><strong>Runde ${board}</strong><span>${pointsRange}</span><small>${description}</small></button>`;
   }).join('');
   return `<section class="round-switcher" aria-label="Spielrunde auswählen"><div class="section-heading"><div><span class="section-kicker">SPIELRUNDE</span><h2>Board wählen</h2></div></div><div class="round-options">${options}</div></section>`;
@@ -336,7 +336,7 @@ function renderGuestQuestionDialog(state: SharedGameState | null): string {
 function renderBoard(state: SharedGameState | null = null): string {
   const selectedBoard = state?.currentBoard ?? game.currentBoard;
   const boardValues = selectedBoard === 2 ? game.values.map((value) => value * 2) : game.values;
-  const columns = game.categories.map((category, categoryIndex) => {
+  const columns = game.categoriesByBoard[selectedBoard].map((category, categoryIndex) => {
     const questions = boardValues.map((points) => game.questions.find((question) => question.board === selectedBoard && question.category === category && question.points === points));
     const cards = questions.map((question) => {
       if (!question) return '';

@@ -132,11 +132,28 @@ test('provides six categories with four questions on each board and doubles ever
     const questions = game.questions.filter((question) => question.board === board);
     const expectedValues = board === 1 ? [100, 200, 300, 500] : [200, 400, 600, 1000];
     assert.equal(questions.length, 24);
-    for (const category of game.categories) {
+    for (const category of game.categoriesByBoard[board]) {
       const categoryValues = Array.from(questions.filter((question) => question.category === category), (question) => question.points).sort((a, b) => a - b);
       assert.deepEqual(categoryValues, expectedValues);
     }
   }
+});
+
+test('uses separate categories on the second board and keeps all question prompts distinct', () => {
+  const game = new JeopardyGameForTests();
+  assert.deepEqual(Array.from(game.categoriesByBoard[2]), [
+    'Geschichte',
+    'Naturwissenschaften',
+    'Film und Serien',
+    'Musik',
+    'Sport',
+    'Sprache und Literatur',
+  ]);
+  assert.equal(new Set(game.questions.map((question) => question.prompt)).size, 48);
+
+  assert.equal(game.categories.includes('Geschichte'), false);
+  game.selectBoard(2);
+  assert.equal(game.categories.includes('Geschichte'), true);
 });
 
 test('uses the requested categories and gives a word for question-formulation clues', () => {
@@ -151,7 +168,7 @@ test('uses the requested categories and gives a word for question-formulation cl
   ]);
 
   const questionFromWordItems = game.questions.filter((question) => question.category === 'Was ist die Frage');
-  assert.equal(questionFromWordItems.length, 8);
+  assert.equal(questionFromWordItems.length, 4);
   assert.ok(questionFromWordItems.every((question) => /^Gesuchtes Wort: „.+“\. Formuliere eine passende Frage\.$/.test(question.prompt)));
   assert.ok(questionFromWordItems.every((question) => question.answer.endsWith('?')));
 });
