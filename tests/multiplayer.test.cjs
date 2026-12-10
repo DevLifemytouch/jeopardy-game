@@ -17,7 +17,7 @@ function receive(socket, expectedType, predicate = () => true) {
   });
 }
 
-test('shares the first player buzzer and keeps the answer private until reveal', async (t) => {
+test('assigns the question before opening the buzzer and keeps the answer private until reveal', async (t) => {
   const gameServer = createGameServer();
   await new Promise((resolve) => gameServer.server.listen(0, '127.0.0.1', resolve));
   const address = gameServer.server.address();
@@ -53,28 +53,50 @@ test('shares the first player buzzer and keeps the answer private until reveal',
   assert.equal((await hostSawTwo).player.id, secondPlayer.id);
 
   const questionState = {
-    players: [firstPlayer, secondPlayer],
-    activePlayerId: '',
+    players: [{ ...firstPlayer, score: 200 }, secondPlayer],
+    activePlayerId: firstPlayer.id,
     currentQuestion: { id: 'general-100', category: 'Allgemeinwissen', points: 100, prompt: 'Hauptstadt von Frankreich?', answer: 'Paris' },
-    completedQuestionIds: [],
+    completedQuestionIds: ['gaming-100'],
     buzzedPlayerIds: [],
-    buzzerIsOpen: true,
-    canAnswer: false,
+    buzzerIsOpen: false,
+    canAnswer: true,
     publicAnswerVisible: false,
   };
   const privateState = receive(playerOne, 'state', (message) => message.state.currentQuestion?.id === 'general-100');
   host.send(JSON.stringify({ type: 'sync', state: questionState }));
   const deliveredState = await privateState;
   assert.equal(deliveredState.state.currentQuestion.answer, undefined);
+  assert.equal(deliveredState.state.activePlayerId, firstPlayer.id);
+  assert.equal(deliveredState.state.buzzerIsOpen, false);
+  assert.equal(deliveredState.state.canAnswer, true);
+  assert.deepEqual(deliveredState.state.completedQuestionIds, ['gaming-100']);
+  assert.equal(deliveredState.state.players.find((player) => player.id === firstPlayer.id).score, 200);
+
+  const prematureBuzzRejected = receive(playerTwo, 'buzz-rejected');
+  playerTwo.send(JSON.stringify({ type: 'buzz' }));
+  await prematureBuzzRejected;
+
+  const playerOneSeesBuzzer = receive(playerOne, 'state', (message) => message.state.buzzerIsOpen);
+  const playerTwoSeesBuzzer = receive(playerTwo, 'state', (message) => message.state.buzzerIsOpen);
+  host.send(JSON.stringify({
+    type: 'sync',
+    state: {
+      ...questionState,
+      players: [{ ...firstPlayer, score: 150 }, secondPlayer],
+      buzzedPlayerIds: [firstPlayer.id],
+      buzzerIsOpen: true,
+      canAnswer: false,
+    },
+  }));
+  await Promise.all([playerOneSeesBuzzer, playerTwoSeesBuzzer]);
 
   const wonAtHost = receive(host, 'buzzer-won');
-  const playerOneState = receive(playerOne, 'state', (message) => [firstPlayer.id, secondPlayer.id].includes(message.state.activePlayerId));
-  const playerTwoState = receive(playerTwo, 'state', (message) => [firstPlayer.id, secondPlayer.id].includes(message.state.activePlayerId));
-  playerOne.send(JSON.stringify({ type: 'buzz' }));
+  const playerOneState = receive(playerOne, 'state', (message) => message.state.activePlayerId === secondPlayer.id);
+  const playerTwoState = receive(playerTwo, 'state', (message) => message.state.activePlayerId === secondPlayer.id);
   playerTwo.send(JSON.stringify({ type: 'buzz' }));
   const winnerId = (await wonAtHost).playerId;
   assert.ok([firstPlayer.id, secondPlayer.id].includes(winnerId));
-  assert.deepEqual(gameServer.rooms.get(roomId).state.buzzedPlayerIds, [winnerId]);
+  assert.deepEqual(gameServer.rooms.get(roomId).state.buzzedPlayerIds, [firstPlayer.id, winnerId]);
   assert.equal((await playerOneState).state.activePlayerId, winnerId);
   assert.equal((await playerTwoState).state.buzzerIsOpen, false);
 

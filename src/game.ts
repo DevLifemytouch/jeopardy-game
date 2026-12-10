@@ -25,30 +25,30 @@ class JeopardyGame {
   readonly values = [100, 200, 300, 500];
 
   readonly questions: Question[] = [
-    { id: 'general-100', category: 'Allgemeinwissen', points: 100, prompt: 'Wie heißt die Hauptstadt von Frankreich?', answer: 'Paris' },
-    { id: 'general-200', category: 'Allgemeinwissen', points: 200, prompt: 'Wie viele Planeten kreisen in unserem Sonnensystem um die Sonne?', answer: 'Acht' },
-    { id: 'general-300', category: 'Allgemeinwissen', points: 300, prompt: 'Wie heißt der größte Ozean der Erde?', answer: 'Der Pazifische Ozean' },
-    { id: 'general-500', category: 'Allgemeinwissen', points: 500, prompt: 'Welches chemische Element hat das Symbol „Au“?', answer: 'Gold' },
-    { id: 'kitchen-100', category: 'In der Küche', points: 100, prompt: 'Welches Küchenutensil benutzt man typischerweise, um einen Pfannkuchen zu wenden?', answer: 'Einen Pfannenwender' },
-    { id: 'kitchen-200', category: 'In der Küche', points: 200, prompt: 'Welches Kraut ist die Hauptzutat in einem klassischen grünen Pesto alla genovese?', answer: 'Basilikum' },
-    { id: 'kitchen-300', category: 'In der Küche', points: 300, prompt: 'Wie nennt man die Technik, bei der man eine heiße Pfanne mit Flüssigkeit ablöst, um daraus eine Sauce zu machen?', answer: 'Deglacieren (oder Ablöschen)' },
-    { id: 'kitchen-500', category: 'In der Küche', points: 500, prompt: 'Bei welcher Temperatur kocht Wasser auf Meereshöhe?', answer: 'Bei 100 °C' },
-    { id: 'geography-100', category: 'Geografie', points: 100, prompt: 'Wie heißt die Hauptstadt von Australien?', answer: 'Canberra' },
-    { id: 'geography-200', category: 'Geografie', points: 200, prompt: 'Welches Land ist flächenmäßig das größte der Erde?', answer: 'Russland' },
-    { id: 'geography-300', category: 'Geografie', points: 300, prompt: 'Wie heißt der höchste Berg der Erde über dem Meeresspiegel?', answer: 'Mount Everest' },
-    { id: 'geography-500', category: 'Geografie', points: 500, prompt: 'Welcher souveräne Staat ist der kleinste der Welt?', answer: 'Vatikanstadt' },
-    { id: 'brands-100', category: 'Marken und Logos', points: 100, prompt: 'Welches Unternehmen verwendet einen angebissenen Apfel als Logo?', answer: 'Apple' },
-    { id: 'brands-200', category: 'Marken und Logos', points: 200, prompt: 'Zu welcher Sportmarke gehört der berühmte „Swoosh“?', answer: 'Nike' },
-    { id: 'brands-300', category: 'Marken und Logos', points: 300, prompt: 'Welche deutsche Sportmarke ist für ihre drei Streifen bekannt?', answer: 'Adidas' },
-    { id: 'brands-500', category: 'Marken und Logos', points: 500, prompt: 'Welche Fast-Food-Kette erkennt man an den goldenen Bögen?', answer: 'McDonald’s' },
-    { id: 'flags-100', category: 'Flaggen', points: 100, prompt: 'Die Flagge welches Landes zeigt einen roten Kreis auf weißem Grund?', answer: 'Japan' },
-    { id: 'flags-200', category: 'Flaggen', points: 200, prompt: 'Welches Land zeigt ein Ahornblatt auf seiner Flagge?', answer: 'Kanada' },
-    { id: 'flags-300', category: 'Flaggen', points: 300, prompt: 'Auf welcher Flagge liegt ein gelbes Kreuz auf blauem Grund?', answer: 'Schweden' },
-    { id: 'flags-500', category: 'Flaggen', points: 500, prompt: 'Wie viele Sterne sind auf der Flagge der Vereinigten Staaten zu sehen?', answer: '50' },
-    { id: 'gaming-100', category: 'Gaming', points: 100, prompt: 'Wie heißt Nintendos berühmter Klempner mit roter Mütze?', answer: 'Mario' },
-    { id: 'gaming-200', category: 'Gaming', points: 200, prompt: 'Wie heißt das grüne, explosive Monster aus Minecraft?', answer: 'Creeper' },
-    { id: 'gaming-300', category: 'Gaming', points: 300, prompt: 'Welches gelbe Pokémon ist das bekannteste Maskottchen der Reihe?', answer: 'Pikachu' },
-    { id: 'gaming-500', category: 'Gaming', points: 500, prompt: 'Welches Unternehmen brachte die erste PlayStation auf den Markt?', answer: 'Sony' },
+    { id: 'general-100', category: 'Allgemeinwissen', points: 100, prompt: 'Welches Vitamin kann der menschliche Körper mithilfe von Sonnenlicht in der Haut bilden?', answer: 'Vitamin D (vor allem Vitamin D3)' },
+    { id: 'general-200', category: 'Allgemeinwissen', points: 200, prompt: 'Wie heißt der Punkt im Erdinneren, an dem ein Erdbeben seinen Ursprung hat?', answer: 'Hypozentrum (Erdbebenherd)' },
+    { id: 'general-300', category: 'Allgemeinwissen', points: 300, prompt: 'Welcher englische Physiker formulierte die drei klassischen Bewegungsgesetze?', answer: 'Isaac Newton' },
+    { id: 'general-500', category: 'Allgemeinwissen', points: 500, prompt: 'Welches chemische Element hat die Ordnungszahl 74 und das Symbol W?', answer: 'Wolfram' },
+    { id: 'kitchen-100', category: 'In der Küche', points: 100, prompt: 'Welche Getreideart ist die Grundlage für ein klassisches Risotto?', answer: 'Reis (typischerweise Sorten wie Arborio oder Carnaroli)' },
+    { id: 'kitchen-200', category: 'In der Küche', points: 200, prompt: 'Wie heißt die französische Mischung aus gewürfelten Zwiebeln, Möhren und Sellerie, die oft als aromatische Basis dient?', answer: 'Mirepoix' },
+    { id: 'kitchen-300', category: 'In der Küche', points: 300, prompt: 'Wie heißt der Teig, der durch wiederholtes Ausrollen und Falten mit Butter seine vielen Schichten erhält?', answer: 'Blätterteig' },
+    { id: 'kitchen-500', category: 'In der Küche', points: 500, prompt: 'Wie heißt die Reaktion, bei der Zucker beim Erhitzen braun wird und typische Karamellaromen entwickelt?', answer: 'Karamellisierung' },
+    { id: 'geography-100', category: 'Geografie', points: 100, prompt: 'Welcher große Fluss fließt durch Budapest und teilt die Stadt in Buda und Pest?', answer: 'Die Donau' },
+    { id: 'geography-200', category: 'Geografie', points: 200, prompt: 'Welches Binnenland im Himalaya hat Thimphu als Hauptstadt?', answer: 'Bhutan' },
+    { id: 'geography-300', category: 'Geografie', points: 300, prompt: 'Wie heißt die Meerenge zwischen der Iberischen Halbinsel und Nordafrika?', answer: 'Straße von Gibraltar' },
+    { id: 'geography-500', category: 'Geografie', points: 500, prompt: 'Zu welchem Staat gehört die Exklave Nachitschewan, die zwischen Armenien, Iran und der Türkei liegt?', answer: 'Aserbaidschan' },
+    { id: 'brands-100', category: 'Marken und Logos', points: 100, prompt: 'Welche deutsche Automarke verwendet einen dreizackigen Stern in einem Kreis als Logo?', answer: 'Mercedes-Benz' },
+    { id: 'brands-200', category: 'Marken und Logos', points: 200, prompt: 'Welche schwedische Modemarke wurde 1947 als „Hennes“ gegründet und erhielt ihren heutigen Namen nach der Übernahme des Jagdausstatters Mauritz Widforss?', answer: 'H&M (Hennes & Mauritz)' },
+    { id: 'brands-300', category: 'Marken und Logos', points: 300, prompt: 'Welche Luxusmarke ist für ihr ineinandergreifendes Doppel-C-Logo bekannt und nach ihrer Gründerin Gabrielle benannt?', answer: 'Chanel' },
+    { id: 'brands-500', category: 'Marken und Logos', points: 500, prompt: 'Welcher Kamerahersteller entstand 1917 in Japan als Nippon Kōgaku Kōgyō und nahm später den Namen seiner bekannten Marke an?', answer: 'Nikon' },
+    { id: 'flags-100', category: 'Flaggen', points: 100, prompt: 'Die Flagge welches nordischen Landes zeigt ein weißes Kreuz auf rotem Grund?', answer: 'Dänemark' },
+    { id: 'flags-200', category: 'Flaggen', points: 200, prompt: 'Welches Land zeigt auf seiner Flagge einen grünen Zedernbaum zwischen zwei roten Streifen?', answer: 'Libanon' },
+    { id: 'flags-300', category: 'Flaggen', points: 300, prompt: 'Auf der Flagge welches Landes sind ein Buch, eine Hacke und ein AK-47-Gewehr abgebildet?', answer: 'Mosambik' },
+    { id: 'flags-500', category: 'Flaggen', points: 500, prompt: 'Welche beiden souveränen Staaten haben jeweils eine quadratische Nationalflagge?', answer: 'Die Schweiz und die Vatikanstadt' },
+    { id: 'gaming-100', category: 'Gaming', points: 100, prompt: 'Wie heißt das Königreich, in dem die meisten Spiele der The-Legend-of-Zelda-Reihe spielen?', answer: 'Hyrule' },
+    { id: 'gaming-200', category: 'Gaming', points: 200, prompt: 'Welches polnische Studio entwickelte die Videospielreihe The Witcher?', answer: 'CD Projekt Red' },
+    { id: 'gaming-300', category: 'Gaming', points: 300, prompt: 'Wie heißt die Währung in Elden Ring, mit der Figuren aufsteigen und Gegenstände gekauft werden?', answer: 'Runen' },
+    { id: 'gaming-500', category: 'Gaming', points: 500, prompt: 'In welchem Jahr erschien die Magnavox Odyssey, die erste kommerzielle Heimvideospielkonsole?', answer: '1972' },
   ];
 
   players: Player[] = [
@@ -95,19 +95,18 @@ class JeopardyGame {
     if (!cleanName || (playerId && this.players.some((player) => player.id === playerId))) return false;
     const id = playerId ?? `player-${Date.now()}-${this.players.length}`;
     this.players.push({ id, name: cleanName, score: 0 });
-    if (!this.activePlayerId && !playerId) this.activePlayerId = id;
+    if (!this.activePlayerId) this.activePlayerId = id;
     return true;
   }
 
   openBuzzer(): boolean {
-    if (!this.currentQuestion) return false;
+    if (!this.currentQuestion || this.canAnswer || this.availableBuzzerPlayers.length === 0) return false;
     this.buzzerIsOpen = true;
-    this.canAnswer = false;
     return true;
   }
 
   markCorrect(): number | null {
-    if (!this.currentQuestion || !this.canAnswer || !this.activePlayer) return null;
+    if (!this.currentQuestion || !this.canAnswer || !this.publicAnswerVisible || !this.activePlayer) return null;
     const points = this.currentQuestion.points;
     this.activePlayer.score += points;
     this.completeCurrentQuestion();
