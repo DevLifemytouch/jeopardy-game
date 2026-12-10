@@ -69,6 +69,7 @@ function createGameServer({ publicDir = __dirname } = {}) {
     if (!room.state) {
       return {
         gameMode: 'jeopardy',
+        boardSetId: 'quizmix-1',
         players: [...room.players.values()].map(({ id, name, score }) => ({ id, name, score })),
         currentQuestion: null,
         currentBoard: 1,
@@ -185,6 +186,7 @@ function createGameServer({ publicDir = __dirname } = {}) {
     }
     return {
       gameMode,
+      boardSetId: typeof input.boardSetId === 'string' && /^quizmix-[1-5]$/.test(input.boardSetId) ? input.boardSetId : 'quizmix-1',
       players,
       currentQuestion,
       currentBoard: input.currentBoard === 2 ? 2 : 1,

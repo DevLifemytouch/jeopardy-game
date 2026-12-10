@@ -57,6 +57,7 @@ test('assigns the question before opening the buzzer and keeps the answer privat
     activePlayerId: firstPlayer.id,
     currentQuestion: { id: 'general-2-200', category: 'Allgemeinwissen', points: 200, prompt: 'Hauptstadt von Frankreich?', answer: 'Paris' },
     currentBoard: 2,
+    boardSetId: 'quizmix-3',
     completedQuestionIds: ['gaming-100'],
     buzzedPlayerIds: [],
     buzzerIsOpen: false,
@@ -71,6 +72,7 @@ test('assigns the question before opening the buzzer and keeps the answer privat
   const deliveredState = await privateState;
   assert.equal(deliveredState.state.currentQuestion.answer, undefined);
   assert.equal(deliveredState.state.currentBoard, 2);
+  assert.equal(deliveredState.state.boardSetId, 'quizmix-3');
   assert.equal(deliveredState.state.activePlayerId, firstPlayer.id);
   assert.equal(deliveredState.state.buzzerIsOpen, false);
   assert.equal(deliveredState.state.canAnswer, true);

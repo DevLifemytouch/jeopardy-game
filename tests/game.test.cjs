@@ -139,36 +139,90 @@ test('provides six categories with four questions on each board and doubles ever
   }
 });
 
+test('offers five linked Jeopardy board sets and keeps each set paired across both rounds', () => {
+  const game = new JeopardyGameForTests();
+  assert.equal(game.boardSetOptions.length, 5);
+  const firstSet = game.boardSetOptions[0];
+  const thirdSet = game.boardSetOptions[2];
+
+  assert.deepEqual(Array.from(firstSet.categoriesByBoard[1]), Array.from(game.baseCategoriesByBoard[1]));
+  assert.equal(game.selectBoardSet(thirdSet.id), true);
+  assert.deepEqual(Array.from(game.categories), Array.from(thirdSet.categoriesByBoard[1]));
+  assert.equal(game.selectBoard(2), true);
+  assert.deepEqual(Array.from(game.categories), Array.from(thirdSet.categoriesByBoard[2]));
+
+  for (const board of [1, 2]) {
+    const categories = game.categoriesByBoard[board];
+    const expectedValues = board === 1 ? [100, 200, 300, 500] : [200, 400, 600, 1000];
+    assert.equal(categories.length, 6);
+    for (const category of categories) {
+      const points = Array.from(game.questions.filter((question) => question.category === category && question.board === board), (question) => question.points).sort((a, b) => a - b);
+      assert.deepEqual(points, expectedValues);
+    }
+  }
+  const nextQuestion = game.questions.find((question) => question.board === 2);
+  assert.ok(nextQuestion);
+  assert.equal(game.selectQuestion(nextQuestion.id), true);
+  assert.equal(game.finishWithoutScore(), true);
+  assert.equal(game.selectBoardSet(firstSet.id), false);
+  assert.equal(game.selectBoardSet(thirdSet.id), true);
+});
+
 test('uses separate categories on the second board and keeps all question prompts distinct', () => {
   const game = new JeopardyGameForTests();
   assert.deepEqual(Array.from(game.categoriesByBoard[2]), [
-    'Geschichte',
-    'Naturwissenschaften',
-    'Film und Serien',
-    'Musik',
-    'Sport',
-    'Sprache und Literatur',
+    'Berühmte Persönlichkeiten',
+    'Weltgeschichte',
+    'Körper & Gesundheit',
+    'Marken & Unternehmen',
+    'Kunst & Kultur',
+    'Zahlen & Rekorde',
   ]);
   assert.equal(new Set(game.questions.map((question) => question.prompt)).size, 48);
 
-  assert.equal(game.categories.includes('Geschichte'), false);
+  assert.equal(game.categories.includes('Weltgeschichte'), false);
   game.selectBoard(2);
-  assert.equal(game.categories.includes('Geschichte'), true);
+  assert.equal(game.categories.includes('Weltgeschichte'), true);
 });
 
-test('uses the requested categories and gives a word for question-formulation clues', () => {
+test('provides five distinct themed sets with complete, unique question boards', () => {
   const game = new JeopardyGameForTests();
-  assert.deepEqual(Array.from(game.categories), [
-    'Essen und Trinken',
-    'Geographie',
-    'Mathematik',
-    'Gaming',
-    'Sprichwörter',
-    'Was ist die Frage',
-  ]);
+  const allCategories = new Set();
+  const allPrompts = new Set();
+  const expectedValuesByBoard = {
+    1: [100, 200, 300, 500],
+    2: [200, 400, 600, 1000],
+  };
 
-  const questionFromWordItems = game.questions.filter((question) => question.category === 'Was ist die Frage');
-  assert.equal(questionFromWordItems.length, 4);
-  assert.ok(questionFromWordItems.every((question) => /^Gesuchtes Wort: „.+“\. Formuliere eine passende Frage\.$/.test(question.prompt)));
-  assert.ok(questionFromWordItems.every((question) => question.answer.endsWith('?')));
+  assert.equal(game.boardSetOptions.length, 5);
+  for (const option of game.boardSetOptions) {
+    assert.equal(game.selectBoardSet(option.id), true);
+    const categories = [...option.categoriesByBoard[1], ...option.categoriesByBoard[2]];
+    assert.equal(categories.length, 12);
+    assert.equal(new Set(categories).size, 12);
+    for (const category of categories) {
+      assert.equal(allCategories.has(category), false, `${category} is repeated between sets`);
+      allCategories.add(category);
+    }
+
+    assert.equal(game.questions.length, 48);
+    for (const board of [1, 2]) {
+      const boardQuestions = game.questions.filter((question) => question.board === board);
+      assert.equal(boardQuestions.length, 24);
+      for (const category of option.categoriesByBoard[board]) {
+        const categoryQuestions = boardQuestions.filter((question) => question.category === category);
+        assert.deepEqual(Array.from(categoryQuestions, (question) => question.points).sort((a, b) => a - b), expectedValuesByBoard[board]);
+      }
+    }
+
+    for (const question of game.questions) {
+      assert.equal(allPrompts.has(question.prompt), false, `${question.prompt} is repeated between sets`);
+      allPrompts.add(question.prompt);
+    }
+  }
+
+  assert.equal(allCategories.size, 60);
+  assert.equal(allPrompts.size, 240);
+  assert.ok(allCategories.has('Minecraft'));
+  assert.ok(allCategories.has('Fortnite'));
 });

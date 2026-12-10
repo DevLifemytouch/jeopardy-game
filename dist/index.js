@@ -142,6 +142,7 @@ function createSharedGameState() {
     const question = game.currentQuestion;
     return {
         gameMode: 'jeopardy',
+        boardSetId: game.selectedBoardSetId,
         players: game.players.map(({ id, name, score }) => ({ id, name, score })),
         currentQuestion: question ? Object.assign({ id: question.id, category: question.category, points: question.points, prompt: question.prompt }, (game.publicAnswerVisible ? { answer: question.answer } : {})) : null,
         currentBoard: game.currentBoard,
@@ -211,7 +212,8 @@ function syncGameState() {
     sendNetworkMessage({ type: 'sync', state: createSharedGameState() });
 }
 function handleNetworkMessage(rawMessage) {
-    var _a, _b, _c, _d, _e, _f;
+    var _a, _b, _c;
+    var _d, _e, _f;
     let message;
     try {
         message = JSON.parse(rawMessage);
@@ -247,6 +249,8 @@ function handleNetworkMessage(rawMessage) {
             guestPlayerId = message.player.id;
             guestPlayerName = message.player.name;
             sharedGameState = message.state;
+            if (sharedGameState.boardSetId)
+                game.selectBoardSet(sharedGameState.boardSetId);
             guestStatus = 'Du bist dabei. Warte auf die nächste Frage.';
             guestError = '';
             render();
@@ -255,6 +259,8 @@ function handleNetworkMessage(rawMessage) {
             if (isGuestView) {
                 const previousPhase = (_a = sharedGameState === null || sharedGameState === void 0 ? void 0 : sharedGameState.chatDuell) === null || _a === void 0 ? void 0 : _a.phase;
                 sharedGameState = message.state;
+                if (sharedGameState.boardSetId)
+                    game.selectBoardSet(sharedGameState.boardSetId);
                 if (previousPhase === 'initial-buzz' && ((_b = sharedGameState.chatDuell) === null || _b === void 0 ? void 0 : _b.phase) === 'initial-answer')
                     playChatDuellBuzzer();
                 if (guestBuzzPending && (!sharedGameState.buzzerIsOpen || sharedGameState.buzzedPlayerIds.includes(guestPlayerId !== null && guestPlayerId !== void 0 ? guestPlayerId : ''))) {
@@ -347,16 +353,21 @@ function renderHostTools() {
 function renderGameSelection() {
     if (!app)
         return;
+    const jeopardyOptions = game.boardSetOptions.map((option, index) => {
+        const roundOne = option.categoriesByBoard[1].join(' · ');
+        const roundTwo = option.categoriesByBoard[2].join(' · ');
+        return `<button class="game-mode-card game-mode-jeopardy game-mode-set" data-action="select-jeopardy" data-board-set="${option.id}">
+        <span class="game-mode-topline"><span class="game-mode-number">${String(index + 1).padStart(2, '0')}</span><span class="game-mode-status">2 RUNDEN VERKNÜPFT</span></span>
+        <span class="game-mode-art jeopardy-art" aria-hidden="true"><span>100</span><span>↔</span><span>200</span></span>
+        <span class="game-mode-copy"><strong>JEOPARDY <small>${option.name}</small></strong><span class="game-mode-round-preview"><b>RUNDE 1</b> ${escapeHtml(roundOne)}</span><span class="game-mode-round-preview"><b>RUNDE 2</b> ${escapeHtml(roundTwo)}</span></span>
+        <span class="game-mode-link">Set spielen <span aria-hidden="true">↗</span></span>
+      </button>`;
+    }).join('');
     app.innerHTML = `<main class="selection-shell">
     <header class="topbar"><a class="brand" href="/" aria-label="Quiznacht Startseite"><span class="brand-mark"><span></span><span></span><span></span><span></span></span><span class="brand-name">QUIZ<span>NACHT</span></span></a><span class="game-status"><span class="status-pulse"></span>SPIELMODI</span></header>
-    <section class="selection-intro"><span class="section-kicker">WILLKOMMEN BEI QUIZNACHT</span><h1>Wählt euren <span>Spielmodus</span><span class="title-period">.</span></h1><p>Ein Abend, zwei Spielideen – womit wollt ihr starten?</p></section>
+    <section class="selection-intro"><span class="section-kicker">WILLKOMMEN BEI QUIZNACHT</span><h1>Wählt euren <span>Spielmodus</span><span class="title-period">.</span></h1><p>Wählt ein Jeopardy-Set mit zwei fest verbundenen Runden oder startet ChatDuell.</p></section>
     <section class="game-mode-grid" aria-label="Spielmodus auswählen">
-      <button class="game-mode-card game-mode-jeopardy" data-action="select-jeopardy">
-        <span class="game-mode-topline"><span class="game-mode-number">01</span><span class="game-mode-status">JETZT SPIELEN</span></span>
-        <span class="game-mode-art jeopardy-art" aria-hidden="true"><span>100</span><span>300</span><span>500</span></span>
-        <span class="game-mode-copy"><strong>JEOPARDY</strong><span>Wissen, Strategie und schnelle Antworten – tretet in mehreren Quizrunden gegeneinander an.</span></span>
-        <span class="game-mode-link">Spiel starten <span aria-hidden="true">↗</span></span>
-      </button>
+      ${jeopardyOptions}
       <button class="game-mode-card game-mode-chat" data-action="select-chatduell">
         <span class="game-mode-topline"><span class="game-mode-number">02</span><span class="game-mode-status">JETZT SPIELEN</span></span>
         <span class="game-mode-art chat-art" aria-hidden="true"><span>…</span><span>✦</span></span>
@@ -415,12 +426,9 @@ function renderChatDuellAnswerBoard(question, revealedAnswerIds, revealedAnswerT
     const newlyRevealed = new Set(revealedAnswerIds.filter((answerId) => !lastRenderedChatDuellAnswerIds.has(answerId)));
     for (const answerId of revealedAnswerIds)
         lastRenderedChatDuellAnswerIds.add(answerId);
-    const answerSlots = question.answers.map((answer, index) => {
-        var _a, _b;
-        return `<div class="chatduell-answer-slot ${revealed.has(answer.id) ? `is-revealed team-${(_a = revealedAnswerTeams[answer.id]) !== null && _a !== void 0 ? _a : 'none'} ${newlyRevealed.has(answer.id) ? 'is-newly-revealed' : ''}` : ''}">
+    const answerSlots = question.answers.map((answer, index) => { var _a, _b; return `<div class="chatduell-answer-slot ${revealed.has(answer.id) ? `is-revealed team-${(_a = revealedAnswerTeams[answer.id]) !== null && _a !== void 0 ? _a : 'none'} ${newlyRevealed.has(answer.id) ? 'is-newly-revealed' : ''}` : ''}">
     <span class="chatduell-answer-rank">${index + 1}</span><strong>${revealed.has(answer.id) ? escapeHtml((_b = answer.text) !== null && _b !== void 0 ? _b : '') : '???'}</strong>${revealed.has(answer.id) ? `<span>${answer.points}%</span>` : ''}
-  </div>`;
-    }).join('');
+  </div>`; }).join('');
     return `<section class="chatduell-board" aria-label="Antwort-Rangliste">${answerSlots}</section>`;
 }
 function renderChatDuellTeamScoreboard(scores, members) {
@@ -718,7 +726,8 @@ function renderBoard(state = null) {
     return `<section class="board-section" aria-label="Jeopardy-Spielbrett, Runde ${selectedBoard}"><div class="board-grid">${columns}</div></section>`;
 }
 function renderQuestionDialog() {
-    var _a, _b;
+    var _a;
+    var _b;
     const question = game.currentQuestion;
     if (!question) {
         lastHostQuestionId = null;
@@ -780,7 +789,8 @@ function render() {
   </main>`;
 }
 function onClick(event) {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k;
+    var _a, _b, _c;
+    var _d, _e, _f, _g, _h, _j, _k, _l;
     const target = event.target instanceof Element ? event.target.closest('[data-action]') : null;
     if (!target || target.hasAttribute('disabled'))
         return;
@@ -789,7 +799,10 @@ function onClick(event) {
         unlockChatDuellAudio();
     switch (action) {
         case 'select-jeopardy':
+            if (!game.selectBoardSet((_d = target.dataset.boardSet) !== null && _d !== void 0 ? _d : game.selectedBoardSetId))
+                return;
             selectedGame = 'jeopardy';
+            syncGameState();
             break;
         case 'select-chatduell':
             selectedGame = 'chatduell';
@@ -810,7 +823,7 @@ function onClick(event) {
             break;
         }
         case 'assign-chatduell-team': {
-            const playerId = (_a = target.dataset.playerId) !== null && _a !== void 0 ? _a : '';
+            const playerId = (_e = target.dataset.playerId) !== null && _e !== void 0 ? _e : '';
             const nextTeam = target.dataset.team;
             if (!game.players.some((player) => player.id === playerId) || !['red', 'blue', 'none'].includes(nextTeam !== null && nextTeam !== void 0 ? nextTeam : ''))
                 break;
@@ -830,7 +843,7 @@ function onClick(event) {
             break;
         }
         case 'chatduell-answer':
-            chatDuellGame.submitAnswer((_b = target.dataset.answerId) !== null && _b !== void 0 ? _b : null);
+            chatDuellGame.submitAnswer((_f = target.dataset.answerId) !== null && _f !== void 0 ? _f : null);
             break;
         case 'chatduell-miss':
             chatDuellGame.submitAnswer(null);
@@ -883,7 +896,7 @@ function onClick(event) {
             stopTimer();
             timerRemaining = timerDuration;
             hostToolsOpen = false;
-            game.selectQuestion((_c = target.dataset.questionId) !== null && _c !== void 0 ? _c : '');
+            game.selectQuestion((_g = target.dataset.questionId) !== null && _g !== void 0 ? _g : '');
             break;
         }
         case 'cancel-question':
@@ -898,7 +911,7 @@ function onClick(event) {
             break;
         }
         case 'mark-correct': {
-            const answeringPlayerName = (_e = (_d = game.activePlayer) === null || _d === void 0 ? void 0 : _d.name) !== null && _e !== void 0 ? _e : 'das Team';
+            const answeringPlayerName = (_h = (_a = game.activePlayer) === null || _a === void 0 ? void 0 : _a.name) !== null && _h !== void 0 ? _h : 'das Team';
             const points = game.markCorrect();
             if (points !== null) {
                 stopTimer();
@@ -910,13 +923,13 @@ function onClick(event) {
             const penalty = game.markIncorrect();
             if (penalty !== null) {
                 stopTimer();
-                showToast(`${(_g = (_f = game.activePlayer) === null || _f === void 0 ? void 0 : _f.name) !== null && _g !== void 0 ? _g : 'Das Team'} verliert ${formatPoints(penalty)} Punkte.`);
+                showToast(`${(_j = (_b = game.activePlayer) === null || _b === void 0 ? void 0 : _b.name) !== null && _j !== void 0 ? _j : 'Das Team'} verliert ${formatPoints(penalty)} Punkte.`);
             }
             break;
         }
         case 'buzz-in':
-            if (game.buzzIn((_h = target.dataset.playerId) !== null && _h !== void 0 ? _h : ''))
-                showToast(`${(_k = (_j = game.activePlayer) === null || _j === void 0 ? void 0 : _j.name) !== null && _k !== void 0 ? _k : 'Ein Spieler'} ist am Buzzer!`);
+            if (game.buzzIn((_k = target.dataset.playerId) !== null && _k !== void 0 ? _k : ''))
+                showToast(`${(_l = (_c = game.activePlayer) === null || _c === void 0 ? void 0 : _c.name) !== null && _l !== void 0 ? _l : 'Ein Spieler'} ist am Buzzer!`);
             break;
         case 'reveal-answer':
             game.revealAnswer();
@@ -962,13 +975,10 @@ function onSubmit(event) {
     event.preventDefault();
     if (event.target.id === 'chatduell-question-form') {
         const formData = new FormData(event.target);
-        const answers = Array.from({ length: 6 }, (_, index) => {
-            var _a;
-            return ({
-                text: String((_a = formData.get(`answer-${index + 1}`)) !== null && _a !== void 0 ? _a : ''),
-                points: Number(formData.get(`points-${index + 1}`)),
-            });
-        });
+        const answers = Array.from({ length: 6 }, (_, index) => { var _a; return ({
+            text: String((_a = formData.get(`answer-${index + 1}`)) !== null && _a !== void 0 ? _a : ''),
+            points: Number(formData.get(`points-${index + 1}`)),
+        }); });
         const feedback = event.target.querySelector('.chatduell-custom-feedback');
         if (answers.reduce((total, answer) => total + answer.points, 0) !== 100) {
             if (feedback)

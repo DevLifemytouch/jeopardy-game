@@ -151,7 +151,7 @@ button.player-tile { cursor: pointer; }
 .selection-intro h1 { margin-top: 11px; font-size: clamp(38px, 6vw, 62px); line-height: 1.05; letter-spacing: -2.5px; font-weight: 800; }
 .selection-intro h1 > span:first-child { color: #f18eb1; }
 .selection-intro > p { margin-top: 12px; color: #a3a5b2; font-size: 14px; }
-.game-mode-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.game-mode-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
 .game-mode-card { min-width: 0; min-height: 345px; display: flex; flex-direction: column; align-items: stretch; padding: 21px; border: 1px solid #343443; border-radius: 14px; background: linear-gradient(145deg, #1d2030, #151823); box-shadow: 0 20px 55px #08091036; text-align: left; transition: transform .2s, border-color .2s, box-shadow .2s; }
 .game-mode-jeopardy { cursor: pointer; }
 .game-mode-jeopardy:hover { transform: translateY(-4px); border-color: #b94569; box-shadow: 0 24px 60px #08091055, 0 0 24px #d2577920; }
@@ -173,6 +173,13 @@ button.player-tile { cursor: pointer; }
 .game-mode-chat { border-color: #2e303d; background: linear-gradient(145deg, #191b27, #141620); }
 .game-mode-chat .game-mode-status { border-color: #51463b; background: #29241f; color: #d7b78f; }
 .game-mode-chat .game-mode-link { color: #a4a0b0; }
+.game-mode-set { min-height: 330px; padding: 17px; }
+.game-mode-set .game-mode-art { height: 91px; margin: 12px 0; }
+.game-mode-set .jeopardy-art span { min-width: 48px; padding: 11px 6px; font-size: 19px; }
+.game-mode-set .game-mode-copy { gap: 6px; }
+.game-mode-set .game-mode-copy > strong { font-size: 21px; }
+.game-mode-round-preview { color: #a3a5b2; font-size: 9px; line-height: 1.5; }
+.game-mode-round-preview b { color: #e9a1ba; font-size: 8px; letter-spacing: .5px; }
 .game-mode-card.is-unavailable { opacity: .76; cursor: not-allowed; }
 .selection-footer { display: flex; justify-content: space-between; gap: 10px; margin-top: auto; padding: 24px 3px 20px; color: #777a89; font-size: 8px; font-weight: 800; letter-spacing: 1.1px; }
 .selection-footer i { padding: 0 5px; color: #db82a5; font-style: normal; }
@@ -374,6 +381,7 @@ button.player-tile { cursor: pointer; }
   .selection-intro > p { font-size: 12px; }
   .game-mode-grid { grid-template-columns: 1fr; gap: 12px; }
   .game-mode-card { min-height: 305px; padding: 16px; }
+  .game-mode-set { min-height: 270px; }
   .game-mode-art { height: 105px; margin: 15px 0; }
   .jeopardy-art span { min-width: 56px; padding: 12px 6px; font-size: 20px; }
   .selection-footer { align-items: flex-start; flex-direction: column; }
@@ -427,6 +435,11 @@ button.player-tile { cursor: pointer; }
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes dialog-in { from { opacity: .6; transform: translateY(8px) scale(.99); } to { opacity: 1; transform: translateY(0) scale(1); } }
 @keyframes timer-flash { to { opacity: .58; } }
+
+@media (min-width: 651px) and (max-width: 1000px) {
+  .selection-shell { width: min(850px, calc(100% - 40px)); }
+  .game-mode-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 
 @media (max-width: 1000px) {
   .app-shell { width: min(100% - 40px, 850px); }

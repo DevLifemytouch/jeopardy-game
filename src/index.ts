@@ -47,6 +47,7 @@ interface SharedChatDuellState {
 
 interface SharedGameState {
   gameMode?: 'jeopardy' | 'chatduell';
+  boardSetId?: string;
   players: SharedPlayer[];
   currentQuestion: SharedQuestion | null;
   currentBoard: 1 | 2;
@@ -200,6 +201,7 @@ function createSharedGameState(): SharedGameState {
   const question = game.currentQuestion;
   return {
     gameMode: 'jeopardy',
+    boardSetId: game.selectedBoardSetId,
     players: game.players.map(({ id, name, score }) => ({ id, name, score })),
     currentQuestion: question ? {
       id: question.id,
@@ -311,6 +313,7 @@ function handleNetworkMessage(rawMessage: string): void {
       guestPlayerId = message.player.id;
       guestPlayerName = message.player.name;
       sharedGameState = message.state as SharedGameState;
+      if (sharedGameState.boardSetId) game.selectBoardSet(sharedGameState.boardSetId);
       guestStatus = 'Du bist dabei. Warte auf die nächste Frage.';
       guestError = '';
       render();
@@ -319,6 +322,7 @@ function handleNetworkMessage(rawMessage: string): void {
       if (isGuestView) {
         const previousPhase = sharedGameState?.chatDuell?.phase;
         sharedGameState = message.state as SharedGameState;
+        if (sharedGameState.boardSetId) game.selectBoardSet(sharedGameState.boardSetId);
         if (previousPhase === 'initial-buzz' && sharedGameState.chatDuell?.phase === 'initial-answer') playChatDuellBuzzer();
         if (guestBuzzPending && (!sharedGameState.buzzerIsOpen || sharedGameState.buzzedPlayerIds.includes(guestPlayerId ?? ''))) {
           guestBuzzPending = false;
@@ -410,16 +414,21 @@ function renderHostTools(): string {
 
 function renderGameSelection(): void {
   if (!app) return;
+  const jeopardyOptions = game.boardSetOptions.map((option, index) => {
+    const roundOne = option.categoriesByBoard[1].join(' · ');
+    const roundTwo = option.categoriesByBoard[2].join(' · ');
+    return `<button class="game-mode-card game-mode-jeopardy game-mode-set" data-action="select-jeopardy" data-board-set="${option.id}">
+        <span class="game-mode-topline"><span class="game-mode-number">${String(index + 1).padStart(2, '0')}</span><span class="game-mode-status">2 RUNDEN VERKNÜPFT</span></span>
+        <span class="game-mode-art jeopardy-art" aria-hidden="true"><span>100</span><span>↔</span><span>200</span></span>
+        <span class="game-mode-copy"><strong>JEOPARDY <small>${option.name}</small></strong><span class="game-mode-round-preview"><b>RUNDE 1</b> ${escapeHtml(roundOne)}</span><span class="game-mode-round-preview"><b>RUNDE 2</b> ${escapeHtml(roundTwo)}</span></span>
+        <span class="game-mode-link">Set spielen <span aria-hidden="true">↗</span></span>
+      </button>`;
+  }).join('');
   app.innerHTML = `<main class="selection-shell">
     <header class="topbar"><a class="brand" href="/" aria-label="Quiznacht Startseite"><span class="brand-mark"><span></span><span></span><span></span><span></span></span><span class="brand-name">QUIZ<span>NACHT</span></span></a><span class="game-status"><span class="status-pulse"></span>SPIELMODI</span></header>
-    <section class="selection-intro"><span class="section-kicker">WILLKOMMEN BEI QUIZNACHT</span><h1>Wählt euren <span>Spielmodus</span><span class="title-period">.</span></h1><p>Ein Abend, zwei Spielideen – womit wollt ihr starten?</p></section>
+    <section class="selection-intro"><span class="section-kicker">WILLKOMMEN BEI QUIZNACHT</span><h1>Wählt euren <span>Spielmodus</span><span class="title-period">.</span></h1><p>Wählt ein Jeopardy-Set mit zwei fest verbundenen Runden oder startet ChatDuell.</p></section>
     <section class="game-mode-grid" aria-label="Spielmodus auswählen">
-      <button class="game-mode-card game-mode-jeopardy" data-action="select-jeopardy">
-        <span class="game-mode-topline"><span class="game-mode-number">01</span><span class="game-mode-status">JETZT SPIELEN</span></span>
-        <span class="game-mode-art jeopardy-art" aria-hidden="true"><span>100</span><span>300</span><span>500</span></span>
-        <span class="game-mode-copy"><strong>JEOPARDY</strong><span>Wissen, Strategie und schnelle Antworten – tretet in mehreren Quizrunden gegeneinander an.</span></span>
-        <span class="game-mode-link">Spiel starten <span aria-hidden="true">↗</span></span>
-      </button>
+      ${jeopardyOptions}
       <button class="game-mode-card game-mode-chat" data-action="select-chatduell">
         <span class="game-mode-topline"><span class="game-mode-number">02</span><span class="game-mode-status">JETZT SPIELEN</span></span>
         <span class="game-mode-art chat-art" aria-hidden="true"><span>…</span><span>✦</span></span>
@@ -855,7 +864,9 @@ function onClick(event: MouseEvent): void {
 
   switch (action) {
     case 'select-jeopardy':
+      if (!game.selectBoardSet(target.dataset.boardSet ?? game.selectedBoardSetId)) return;
       selectedGame = 'jeopardy';
+      syncGameState();
       break;
     case 'select-chatduell':
       selectedGame = 'chatduell';
