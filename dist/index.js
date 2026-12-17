@@ -212,8 +212,7 @@ function syncGameState() {
     sendNetworkMessage({ type: 'sync', state: createSharedGameState() });
 }
 function handleNetworkMessage(rawMessage) {
-    var _a, _b, _c;
-    var _d, _e, _f;
+    var _a, _b, _c, _d, _e, _f;
     let message;
     try {
         message = JSON.parse(rawMessage);
@@ -426,9 +425,12 @@ function renderChatDuellAnswerBoard(question, revealedAnswerIds, revealedAnswerT
     const newlyRevealed = new Set(revealedAnswerIds.filter((answerId) => !lastRenderedChatDuellAnswerIds.has(answerId)));
     for (const answerId of revealedAnswerIds)
         lastRenderedChatDuellAnswerIds.add(answerId);
-    const answerSlots = question.answers.map((answer, index) => { var _a, _b; return `<div class="chatduell-answer-slot ${revealed.has(answer.id) ? `is-revealed team-${(_a = revealedAnswerTeams[answer.id]) !== null && _a !== void 0 ? _a : 'none'} ${newlyRevealed.has(answer.id) ? 'is-newly-revealed' : ''}` : ''}">
+    const answerSlots = question.answers.map((answer, index) => {
+        var _a, _b;
+        return `<div class="chatduell-answer-slot ${revealed.has(answer.id) ? `is-revealed team-${(_a = revealedAnswerTeams[answer.id]) !== null && _a !== void 0 ? _a : 'none'} ${newlyRevealed.has(answer.id) ? 'is-newly-revealed' : ''}` : ''}">
     <span class="chatduell-answer-rank">${index + 1}</span><strong>${revealed.has(answer.id) ? escapeHtml((_b = answer.text) !== null && _b !== void 0 ? _b : '') : '???'}</strong>${revealed.has(answer.id) ? `<span>${answer.points}%</span>` : ''}
-  </div>`; }).join('');
+  </div>`;
+    }).join('');
     return `<section class="chatduell-board" aria-label="Antwort-Rangliste">${answerSlots}</section>`;
 }
 function renderChatDuellTeamScoreboard(scores, members) {
@@ -727,8 +729,7 @@ function renderBoard(state = null) {
     return `<section class="board-section" aria-label="Jeopardy-Spielbrett, Runde ${selectedBoard}"><div class="board-grid" style="--category-count:${categories.length}">${columns}</div></section>`;
 }
 function renderQuestionDialog() {
-    var _a;
-    var _b;
+    var _a, _b;
     const question = game.currentQuestion;
     if (!question) {
         lastHostQuestionId = null;
@@ -790,8 +791,7 @@ function render() {
   </main>`;
 }
 function onClick(event) {
-    var _a, _b, _c;
-    var _d, _e, _f, _g, _h, _j, _k, _l;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _j, _k, _l;
     const target = event.target instanceof Element ? event.target.closest('[data-action]') : null;
     if (!target || target.hasAttribute('disabled'))
         return;
@@ -800,7 +800,7 @@ function onClick(event) {
         unlockChatDuellAudio();
     switch (action) {
         case 'select-jeopardy':
-            if (!game.selectBoardSet((_d = target.dataset.boardSet) !== null && _d !== void 0 ? _d : game.selectedBoardSetId))
+            if (!game.selectBoardSet((_a = target.dataset.boardSet) !== null && _a !== void 0 ? _a : game.selectedBoardSetId))
                 return;
             selectedGame = 'jeopardy';
             syncGameState();
@@ -824,7 +824,7 @@ function onClick(event) {
             break;
         }
         case 'assign-chatduell-team': {
-            const playerId = (_e = target.dataset.playerId) !== null && _e !== void 0 ? _e : '';
+            const playerId = (_b = target.dataset.playerId) !== null && _b !== void 0 ? _b : '';
             const nextTeam = target.dataset.team;
             if (!game.players.some((player) => player.id === playerId) || !['red', 'blue', 'none'].includes(nextTeam !== null && nextTeam !== void 0 ? nextTeam : ''))
                 break;
@@ -844,7 +844,7 @@ function onClick(event) {
             break;
         }
         case 'chatduell-answer':
-            chatDuellGame.submitAnswer((_f = target.dataset.answerId) !== null && _f !== void 0 ? _f : null);
+            chatDuellGame.submitAnswer((_c = target.dataset.answerId) !== null && _c !== void 0 ? _c : null);
             break;
         case 'chatduell-miss':
             chatDuellGame.submitAnswer(null);
@@ -897,7 +897,7 @@ function onClick(event) {
             stopTimer();
             timerRemaining = timerDuration;
             hostToolsOpen = false;
-            game.selectQuestion((_g = target.dataset.questionId) !== null && _g !== void 0 ? _g : '');
+            game.selectQuestion((_d = target.dataset.questionId) !== null && _d !== void 0 ? _d : '');
             break;
         }
         case 'cancel-question':
@@ -912,7 +912,7 @@ function onClick(event) {
             break;
         }
         case 'mark-correct': {
-            const answeringPlayerName = (_h = (_a = game.activePlayer) === null || _a === void 0 ? void 0 : _a.name) !== null && _h !== void 0 ? _h : 'das Team';
+            const answeringPlayerName = (_f = (_e = game.activePlayer) === null || _e === void 0 ? void 0 : _e.name) !== null && _f !== void 0 ? _f : 'das Team';
             const points = game.markCorrect();
             if (points !== null) {
                 stopTimer();
@@ -924,13 +924,13 @@ function onClick(event) {
             const penalty = game.markIncorrect();
             if (penalty !== null) {
                 stopTimer();
-                showToast(`${(_j = (_b = game.activePlayer) === null || _b === void 0 ? void 0 : _b.name) !== null && _j !== void 0 ? _j : 'Das Team'} verliert ${formatPoints(penalty)} Punkte.`);
+                showToast(`${(_h = (_g = game.activePlayer) === null || _g === void 0 ? void 0 : _g.name) !== null && _h !== void 0 ? _h : 'Das Team'} verliert ${formatPoints(penalty)} Punkte.`);
             }
             break;
         }
         case 'buzz-in':
-            if (game.buzzIn((_k = target.dataset.playerId) !== null && _k !== void 0 ? _k : ''))
-                showToast(`${(_l = (_c = game.activePlayer) === null || _c === void 0 ? void 0 : _c.name) !== null && _l !== void 0 ? _l : 'Ein Spieler'} ist am Buzzer!`);
+            if (game.buzzIn((_j = target.dataset.playerId) !== null && _j !== void 0 ? _j : ''))
+                showToast(`${(_l = (_k = game.activePlayer) === null || _k === void 0 ? void 0 : _k.name) !== null && _l !== void 0 ? _l : 'Ein Spieler'} ist am Buzzer!`);
             break;
         case 'reveal-answer':
             game.revealAnswer();
@@ -976,10 +976,13 @@ function onSubmit(event) {
     event.preventDefault();
     if (event.target.id === 'chatduell-question-form') {
         const formData = new FormData(event.target);
-        const answers = Array.from({ length: 6 }, (_, index) => { var _a; return ({
-            text: String((_a = formData.get(`answer-${index + 1}`)) !== null && _a !== void 0 ? _a : ''),
-            points: Number(formData.get(`points-${index + 1}`)),
-        }); });
+        const answers = Array.from({ length: 6 }, (_, index) => {
+            var _a;
+            return ({
+                text: String((_a = formData.get(`answer-${index + 1}`)) !== null && _a !== void 0 ? _a : ''),
+                points: Number(formData.get(`points-${index + 1}`)),
+            });
+        });
         const feedback = event.target.querySelector('.chatduell-custom-feedback');
         if (answers.reduce((total, answer) => total + answer.points, 0) !== 100) {
             if (feedback)

@@ -1,6 +1,7 @@
 "use strict";
 class JeopardyGame {
     constructor(catalog) {
+        this.selectedBoardSetId = 'quizmix-1';
         this.values = [100, 200, 300, 500];
         this.players = [
             { id: 'player-1', name: 'Team 1', score: 0 },
@@ -16,6 +17,7 @@ class JeopardyGame {
         this.publicAnswerVisible = false;
         this.categoriesByBoard = catalog.categoriesByBoard;
         this.questions = catalog.questions;
+        this.boardSetOptions = [{ id: this.selectedBoardSetId, name: 'Quizmix 1', categoriesByBoard: this.categoriesByBoard }];
     }
     get categories() {
         return this.categoriesByBoard[this.currentBoard];
@@ -44,6 +46,16 @@ class JeopardyGame {
         if ((board !== 1 && board !== 2) || this.currentQuestion || board === this.currentBoard)
             return false;
         this.currentBoard = board;
+        return true;
+    }
+    selectBoardSet(boardSetId) {
+        if (!this.boardSetOptions.some((option) => option.id === boardSetId))
+            return false;
+        if (boardSetId === this.selectedBoardSetId)
+            return true;
+        if (this.currentQuestion)
+            return false;
+        this.selectedBoardSetId = boardSetId;
         return true;
     }
     addPlayer(name, playerId) {

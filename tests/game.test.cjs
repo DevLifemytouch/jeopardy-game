@@ -12,14 +12,14 @@ const JeopardyGameForTests = context.JeopardyGameForTests;
 
 test('awards the selected question value and marks its tile as completed', () => {
   const game = new JeopardyGameForTests();
-  assert.equal(game.selectQuestion('general-200'), true);
+  assert.equal(game.selectQuestion('food-200'), true);
   assert.equal(game.canAnswer, true);
   assert.equal(game.buzzerIsOpen, false);
   assert.equal(game.markCorrect(), null);
   assert.equal(game.revealAnswer(), true);
   assert.equal(game.markCorrect(), 200);
   assert.equal(game.players[0].score, 200);
-  assert.equal(game.completedQuestionIds.has('general-200'), true);
+  assert.equal(game.completedQuestionIds.has('food-200'), true);
   assert.equal(game.currentQuestion, null);
 });
 
@@ -27,23 +27,23 @@ test('automatically rotates turns after completed questions, including after a b
   const game = new JeopardyGameForTests();
   game.addPlayer('Team 3', 'player-3');
 
-  game.selectQuestion('general-100');
+  game.selectQuestion('food-100');
   game.revealAnswer();
   assert.equal(game.markCorrect(), 100);
   assert.equal(game.activePlayerId, 'player-2');
 
-  game.selectQuestion('general-200');
+  game.selectQuestion('food-200');
   assert.equal(game.cancelQuestion(), true);
   assert.equal(game.activePlayerId, 'player-2');
 
-  game.selectQuestion('general-200');
+  game.selectQuestion('food-200');
   game.markIncorrect();
   assert.equal(game.buzzIn('player-3'), true);
   game.revealAnswer();
   assert.equal(game.markCorrect(), 200);
   assert.equal(game.activePlayerId, 'player-1');
 
-  game.selectQuestion('general-300');
+  game.selectQuestion('food-300');
   assert.equal(game.finishWithoutScore(), true);
   assert.equal(game.activePlayerId, 'player-2');
 });
@@ -54,14 +54,14 @@ test('lets the host manually choose the next player when no question is open', (
 
   assert.equal(game.selectActivePlayer('player-3'), true);
   assert.equal(game.activePlayerId, 'player-3');
-  assert.equal(game.selectQuestion('general-100'), true);
+  assert.equal(game.selectQuestion('food-100'), true);
   assert.equal(game.selectActivePlayer('player-2'), false);
   assert.equal(game.activePlayerId, 'player-3');
 });
 
 test('subtracts half the points for a wrong answer and lets another team buzz in', () => {
   const game = new JeopardyGameForTests();
-  game.selectQuestion('general-300');
+  game.selectQuestion('food-300');
 
   assert.equal(game.buzzerIsOpen, false);
   assert.equal(game.buzzIn('player-2'), false);
@@ -78,7 +78,7 @@ test('subtracts half the points for a wrong answer and lets another team buzz in
 
 test('allows each team to try once before revealing and finishing the question', () => {
   const game = new JeopardyGameForTests();
-  game.selectQuestion('general-100');
+  game.selectQuestion('food-100');
 
   assert.equal(game.markIncorrect(), 50);
   assert.equal(game.buzzIn('player-2'), true);
@@ -88,7 +88,7 @@ test('allows each team to try once before revealing and finishing the question',
   assert.equal(game.revealAnswer(), true);
   assert.equal(game.publicAnswerVisible, true);
   assert.equal(game.finishWithoutScore(), true);
-  assert.equal(game.completedQuestionIds.has('general-100'), true);
+  assert.equal(game.completedQuestionIds.has('food-100'), true);
   assert.equal(game.currentQuestion, null);
 });
 
@@ -123,7 +123,7 @@ test('switches to the double-points board only when selected and preserves round
   assert.equal(game.currentBoard, 2);
   assert.equal(game.selectBoard(3), false);
   assert.equal(game.selectBoard(1), true);
-  assert.equal(game.selectQuestion('general-100'), true);
+  assert.equal(game.selectQuestion('food-100'), true);
 });
 
 test('provides six categories with four questions on each board and doubles every second-board value', () => {
@@ -145,9 +145,9 @@ test('uses separate categories on the second board and keeps all question prompt
   assert.deepEqual(Array.from(game.categoriesByBoard[2]), catalog.categoriesByBoard[2]);
   assert.equal(new Set(game.questions.map((question) => question.prompt)).size, 48);
 
-  assert.equal(game.categories.includes('Weltgeschichte'), false);
+  assert.equal(game.categories.includes('WMC'), false);
   game.selectBoard(2);
-  assert.equal(game.categories.includes('Weltgeschichte'), true);
+  assert.equal(game.categories.includes('WMC'), true);
 });
 
 test('uses additional categories and questions supplied through the catalog', () => {
@@ -174,4 +174,24 @@ test('uses additional categories and questions supplied through the catalog', ()
   assert.equal(game.categoriesByBoard[1].includes('Zusatzkategorie'), true);
   assert.equal(game.selectQuestion('additional-100'), true);
   assert.equal(game.currentQuestion.answer, 'Antwort 100');
+});
+
+test('exposes only the configured board set and rejects unknown sets', () => {
+  const game = new JeopardyGameForTests();
+
+  assert.deepEqual(Array.from(game.boardSetOptions, ({ id, name }) => ({ id, name })), [
+    { id: 'quizmix-1', name: 'Quizmix 1' },
+  ]);
+  assert.equal(game.selectedBoardSetId, 'quizmix-1');
+  assert.equal(game.selectBoardSet('quizmix-2'), false);
+  assert.equal(game.selectBoardSet('quizmix-1'), true);
+});
+
+test('keeps catalog prompts and answers present and fixes known mismatched entries', () => {
+  const game = new JeopardyGameForTests();
+
+  assert.ok(game.questions.every(({ prompt, answer }) => prompt.trim() && answer.trim()));
+  assert.equal(game.questions.find(({ id }) => id === 'brands-100').answer, 'H₂O');
+  assert.equal(game.questions.find(({ id }) => id === 'general-2-600').answer, 'Bisasam (Bulbasaur)');
+  assert.equal(game.questions.find(({ id }) => id === 'kitchen-2-200').answer, 'g ≈ 9,81 m/s²');
 });

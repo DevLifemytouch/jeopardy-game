@@ -18,14 +18,23 @@ interface QuestionCatalog {
   questions: Question[];
 }
 
+interface BoardSetOption {
+  id: string;
+  name: string;
+  categoriesByBoard: Record<1 | 2, readonly string[]>;
+}
+
 class JeopardyGame {
 
   readonly categoriesByBoard: Record<1 | 2, readonly string[]>;
   readonly questions: Question[];
+  readonly boardSetOptions: BoardSetOption[];
+  selectedBoardSetId = 'quizmix-1';
 
   constructor(catalog: QuestionCatalog) {
     this.categoriesByBoard = catalog.categoriesByBoard;
     this.questions = catalog.questions;
+    this.boardSetOptions = [{ id: this.selectedBoardSetId, name: 'Quizmix 1', categoriesByBoard: this.categoriesByBoard }];
   }
 
   get categories(): readonly string[] {
@@ -75,6 +84,14 @@ class JeopardyGame {
   selectBoard(board: number): boolean {
     if ((board !== 1 && board !== 2) || this.currentQuestion || board === this.currentBoard) return false;
     this.currentBoard = board;
+    return true;
+  }
+
+  selectBoardSet(boardSetId: string): boolean {
+    if (!this.boardSetOptions.some((option) => option.id === boardSetId)) return false;
+    if (boardSetId === this.selectedBoardSetId) return true;
+    if (this.currentQuestion) return false;
+    this.selectedBoardSetId = boardSetId;
     return true;
   }
 

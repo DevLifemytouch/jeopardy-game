@@ -7,7 +7,7 @@ Alle Kategorien und Fragen liegen in `questions.json`. Die Datei wird beim Laden
 Füge in `questions` ein Objekt mit diesen Feldern ein:
 
 ```json
-{"id":"einmalige-id","category":"Alltagswissen","points":100,"board":1,"prompt":"Dein Hinweis als Frage","answer":"Die richtige Antwort"}
+{"id":"einmalige-id","category":"Essen & Trinken","points":100,"board":1,"prompt":"Dein Hinweis als Frage","answer":"Die richtige Antwort"}
 ```
 
 `id` muss im ganzen Katalog eindeutig sein. `category` muss genau so in der Kategorienliste desselben Boards stehen. Für Board 1 gibt es derzeit die Punktwerte `100`, `200`, `300` und `500`; für Board 2 `200`, `400`, `600` und `1000`.

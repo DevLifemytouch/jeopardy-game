@@ -19,11 +19,19 @@ function receive(socket, expectedType, predicate = () => true) {
 
 test('assigns the question before opening the buzzer and keeps the answer private until reveal', async (t) => {
   const gameServer = createGameServer();
+  const sockets = [];
   await new Promise((resolve) => gameServer.server.listen(0, '127.0.0.1', resolve));
+  t.after(async () => {
+    for (const socket of sockets) {
+      if (socket.readyState === WebSocket.OPEN) socket.close();
+    }
+    await new Promise((resolve) => gameServer.webSocketServer.close(resolve));
+    await new Promise((resolve) => gameServer.server.close(resolve));
+  });
   const address = gameServer.server.address();
   const pageResponse = await fetch(`http://127.0.0.1:${address.port}/`);
   assert.equal(pageResponse.status, 200);
-  assert.match(await pageResponse.text(), /Quiznacht — Jeopardy Host/);
+  assert.match(await pageResponse.text(), /Quiznacht — Spielauswahl/);
   const catalogResponse = await fetch(`http://127.0.0.1:${address.port}/questions.json`);
   assert.equal(catalogResponse.status, 200);
   assert.match(catalogResponse.headers.get('content-type'), /application\/json/);
@@ -31,13 +39,7 @@ test('assigns the question before opening the buzzer and keeps the answer privat
   const host = new WebSocket(`ws://127.0.0.1:${address.port}/ws`);
   const playerOne = new WebSocket(`ws://127.0.0.1:${address.port}/ws`);
   const playerTwo = new WebSocket(`ws://127.0.0.1:${address.port}/ws`);
-  t.after(async () => {
-    for (const socket of [host, playerOne, playerTwo]) {
-      if (socket.readyState === WebSocket.OPEN) socket.close();
-    }
-    await new Promise((resolve) => gameServer.webSocketServer.close(resolve));
-    await new Promise((resolve) => gameServer.server.close(resolve));
-  });
+  sockets.push(host, playerOne, playerTwo);
 
   await Promise.all([host, playerOne, playerTwo].map((socket) => new Promise((resolve) => socket.once('open', resolve))));
   const created = receive(host, 'room-created');
