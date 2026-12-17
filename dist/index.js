@@ -1,5 +1,5 @@
 "use strict";
-const game = new JeopardyGame();
+let game;
 const app = document.querySelector('#app');
 const roomFromUrl = new URLSearchParams(window.location.search).get('room');
 const isGuestView = Boolean(roomFromUrl);
@@ -302,7 +302,8 @@ function renderBoard(state = null) {
     var _a;
     const selectedBoard = (_a = state === null || state === void 0 ? void 0 : state.currentBoard) !== null && _a !== void 0 ? _a : game.currentBoard;
     const boardValues = selectedBoard === 2 ? game.values.map((value) => value * 2) : game.values;
-    const columns = game.categoriesByBoard[selectedBoard].map((category, categoryIndex) => {
+    const categories = game.categoriesByBoard[selectedBoard];
+    const columns = categories.map((category, categoryIndex) => {
         const questions = boardValues.map((points) => game.questions.find((question) => question.board === selectedBoard && question.category === category && question.points === points));
         const cards = questions.map((question) => {
             var _a;
@@ -320,7 +321,7 @@ function renderBoard(state = null) {
       <div class="value-list">${cards}</div>
     </article>`;
     }).join('');
-    return `<section class="board-section" aria-label="Jeopardy-Spielbrett, Runde ${selectedBoard}"><div class="board-grid">${columns}</div></section>`;
+    return `<section class="board-section" aria-label="Jeopardy-Spielbrett, Runde ${selectedBoard}"><div class="board-grid" style="--category-count:${categories.length}">${columns}</div></section>`;
 }
 function renderQuestionDialog() {
     var _a, _b;
@@ -521,4 +522,19 @@ function onChange(event) {
 app.addEventListener('click', onClick);
 app.addEventListener('change', onChange);
 app.addEventListener('submit', onSubmit);
-render();
+async function loadQuestionCatalog() {
+    try {
+        const response = await fetch('/questions.json');
+        if (!response.ok)
+            throw new Error('Der Fragenkatalog konnte nicht geladen werden.');
+        const catalog = await response.json();
+        game = new JeopardyGame(catalog);
+        render();
+    }
+    catch (_a) {
+        if (!app)
+            return;
+        app.innerHTML = '<main class="app-shell"><p role="alert">Der Fragenkatalog konnte nicht geladen werden. Bitte prüfe die Datei questions.json.</p></main>';
+    }
+}
+void loadQuestionCatalog();

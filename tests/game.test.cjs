@@ -5,8 +5,9 @@ const test = require('node:test');
 const vm = require('node:vm');
 
 const source = readFileSync(path.join(__dirname, '../dist/game.js'), 'utf8');
-const context = {};
-vm.runInNewContext(`${source}\nglobalThis.JeopardyGameForTests = JeopardyGame;`, context);
+const catalog = JSON.parse(readFileSync(path.join(__dirname, '../questions.json'), 'utf8'));
+const context = { testCatalog: catalog };
+vm.runInNewContext(`${source}\nglobalThis.JeopardyGameForTests = class extends JeopardyGame { constructor(catalog = testCatalog) { super(catalog); } };`, context);
 const JeopardyGameForTests = context.JeopardyGameForTests;
 
 test('awards the selected question value and marks its tile as completed', () => {
@@ -141,34 +142,36 @@ test('provides six categories with four questions on each board and doubles ever
 
 test('uses separate categories on the second board and keeps all question prompts distinct', () => {
   const game = new JeopardyGameForTests();
-  assert.deepEqual(Array.from(game.categoriesByBoard[2]), [
-    'Geschichte',
-    'Naturwissenschaften',
-    'Film und Serien',
-    'Musik',
-    'Sport',
-    'Sprache und Literatur',
-  ]);
+  assert.deepEqual(Array.from(game.categoriesByBoard[2]), catalog.categoriesByBoard[2]);
   assert.equal(new Set(game.questions.map((question) => question.prompt)).size, 48);
 
-  assert.equal(game.categories.includes('Geschichte'), false);
+  assert.equal(game.categories.includes('Weltgeschichte'), false);
   game.selectBoard(2);
-  assert.equal(game.categories.includes('Geschichte'), true);
+  assert.equal(game.categories.includes('Weltgeschichte'), true);
 });
 
-test('uses the requested categories and gives a word for question-formulation clues', () => {
-  const game = new JeopardyGameForTests();
-  assert.deepEqual(Array.from(game.categories), [
-    'Essen und Trinken',
-    'Geographie',
-    'Mathematik',
-    'Gaming',
-    'Sprichwörter',
-    'Was ist die Frage',
-  ]);
+test('uses additional categories and questions supplied through the catalog', () => {
+  const pointsByBoard = { 1: [100, 200, 300, 500], 2: [200, 400, 600, 1000] };
+  const expandedCatalog = {
+    categoriesByBoard: {
+      1: [...catalog.categoriesByBoard[1], 'Zusatzkategorie'],
+      2: catalog.categoriesByBoard[2],
+    },
+    questions: [
+      ...catalog.questions,
+      ...pointsByBoard[1].map((points) => ({
+        id: `additional-${points}`,
+        category: 'Zusatzkategorie',
+        points,
+        board: 1,
+        prompt: `Zusatzfrage ${points}?`,
+        answer: `Antwort ${points}`,
+      })),
+    ],
+  };
+  const game = new JeopardyGameForTests(expandedCatalog);
 
-  const questionFromWordItems = game.questions.filter((question) => question.category === 'Was ist die Frage');
-  assert.equal(questionFromWordItems.length, 4);
-  assert.ok(questionFromWordItems.every((question) => /^Gesuchtes Wort: „.+“\. Formuliere eine passende Frage\.$/.test(question.prompt)));
-  assert.ok(questionFromWordItems.every((question) => question.answer.endsWith('?')));
+  assert.equal(game.categoriesByBoard[1].includes('Zusatzkategorie'), true);
+  assert.equal(game.selectQuestion('additional-100'), true);
+  assert.equal(game.currentQuestion.answer, 'Antwort 100');
 });

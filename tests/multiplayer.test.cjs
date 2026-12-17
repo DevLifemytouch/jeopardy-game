@@ -24,6 +24,10 @@ test('assigns the question before opening the buzzer and keeps the answer privat
   const pageResponse = await fetch(`http://127.0.0.1:${address.port}/`);
   assert.equal(pageResponse.status, 200);
   assert.match(await pageResponse.text(), /Quiznacht — Jeopardy Host/);
+  const catalogResponse = await fetch(`http://127.0.0.1:${address.port}/questions.json`);
+  assert.equal(catalogResponse.status, 200);
+  assert.match(catalogResponse.headers.get('content-type'), /application\/json/);
+  assert.equal((await catalogResponse.json()).questions.length, 48);
   const host = new WebSocket(`ws://127.0.0.1:${address.port}/ws`);
   const playerOne = new WebSocket(`ws://127.0.0.1:${address.port}/ws`);
   const playerTwo = new WebSocket(`ws://127.0.0.1:${address.port}/ws`);

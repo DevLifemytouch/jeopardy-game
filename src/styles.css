@@ -78,7 +78,7 @@ button.player-card:hover:not(:disabled) { transform: translateY(-2px); border-co
 .board-legend .legend-dot { width: 6px; height: 6px; margin-right: 1px; background: #89a9ff; box-shadow: 0 0 8px #89a9ff77; }
 .legend-used { height: 6px; width: 6px; margin-left: 8px; border-radius: 2px; background: #4a4c58; }
 .board-section { width: 100%; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
-.board-grid { display: grid; width: 100%; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 9px; aspect-ratio: 4.3 / 1; }
+.board-grid { display: grid; width: 100%; grid-template-columns: repeat(var(--category-count, 6), minmax(0, 1fr)); gap: 9px; aspect-ratio: 4.3 / 1; }
 .category-column { min-width: 0; display: grid; grid-template-rows: minmax(0, 1.22fr) repeat(4, minmax(0, 1fr)); gap: 9px; }
 .category-heading { position: relative; display: grid; place-items: center; padding: 8px; overflow: hidden; border: 1px solid #a70a36; border-radius: clamp(12px, 1.35vw, 19px); background: linear-gradient(155deg, #c2083d, #8b002b 68%, #65001f); box-shadow: inset 0 1px #ffffff32, 0 0 14px #df003e45, 0 5px 11px #0009; text-align: center; }
 .category-heading h2 { max-width: 100%; color: #fff7fa; font-size: clamp(10px, 1.05vw, 14px); line-height: 1.15; font-weight: 900; letter-spacing: .25px; text-transform: uppercase; text-shadow: 0 2px 4px #35000e; }
